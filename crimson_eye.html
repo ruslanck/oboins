@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Crimson Eye</title>
+<style>html,body{margin:0;height:100%;background:#030103;overflow:hidden;cursor:none}canvas{display:block;position:absolute;left:0;top:0}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),sm=document.createElement('canvas'),sx=sm.getContext('2d');
+let W,H,CH,CW,cols,rows,FONT,SK=null,BUF=null;const TL=.12;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);
+ CH=Math.max(7/d,H/150);FONT='bold '+CH+'px Consolas,"Courier New",monospace';ctx.font=FONT;CW=ctx.measureText('M').width;cols=Math.ceil(W/CW)+1;rows=Math.ceil(H/CH)+1;sm.width=Math.ceil(W/6);sm.height=Math.ceil(H/6);SK=null;BUF=null;}
+addEventListener('resize',resize);resize();
+let mx=0,my=0,tx=0,ty=0,last=0,lastMove=-1e9,speed=0,pup=1,blinkT=0,nextBlink=2500;
+addEventListener('mousemove',e=>{const nx=(e.clientX/innerWidth-.5)*2,ny=(e.clientY/innerHeight-.5)*2;speed+=Math.hypot(nx-tx,ny-ty)*3;tx=nx;ty=ny;lastMove=performance.now();});
+function h(x,y){const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);}
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ return h(xi,yi)*(1-u)*(1-v)+h(xi+1,yi)*u*(1-v)+h(xi,yi+1)*(1-u)*v+h(xi+1,yi+1)*u*v;}
+const cl=(v,a,b)=>v<a?a:v>b?b:v, ss=(a,b,v)=>{v=cl((v-a)/(b-a),0,1);return v*v*(3-2*v);};
+const COL=['#efe9ea','#ee2a4e','#a3112c','#4d0818'], HI="$WM&@%",MD="xXo#*8",LO="+=;:-.,'";
+function glyph(l,c,r){if(l>.7)return HI[(h(c,r)*HI.length)|0];if(l>.42)return MD[(h(r,c)*MD.length)|0];return LO[cl((l*18)|0,0,LO.length-1)];}
+const aSz=()=>Math.min(W*.32,H*.74);
+// Face is static: baked once (skin shading, brow, lid crease, cheek, nose bridge)
+function bake(){const a=aSz(),cT=Math.cos(TL),sT=Math.sin(TL),n=cols*rows;SK={lum:new Float32Array(n),rho:new Float32Array(n)};
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const X=c*CW+CW/2-W/2,Y=-(r*CH+CH/2-H/2),u=(X*cT+Y*sT)/a,v=(-X*sT+Y*cT)/a,i=r*cols+c;
+  const k=Math.max(0,1-u*u),uy=.46*Math.pow(k,.75),ly=-.32*Math.pow(k,.9);
+  const inOpen=Math.abs(u)<1&&v<uy&&v>ly;
+  const d=inOpen?0:(Math.abs(u)<1?(v>=uy?v-uy:ly-v):Math.hypot(Math.abs(u)-1,v));
+  let Lm=.4+.2*(-u*.16+v*.22),rho=.6,brow=false;
+  if(d>0)Lm*=1-.5*Math.exp(-d/.07);
+  const kk=Math.max(0,1-u*u*.55),vc=.48*Math.pow(kk,.7)+.09;
+  if(Math.abs(u)<1.15&&(inOpen||(v>uy&&v<vc)))Lm=.46+.14*cl((v-uy)/(vc-uy+.01),0,1);   // eyelid skin
+  if(Math.abs(u)<1.3&&Math.abs(v-vc)<.02)Lm*=.45;                                      // lid crease
+  if(v>vc&&v<vc+.4)Lm+=.14*Math.exp(-Math.pow(v-vc-.14,2)/.012);                      // brow bone light
+  const ub=(u+1.3)/2.95;
+  if(ub>0&&ub<1.02){const vb=.79+.12*Math.sin(Math.PI*Math.min(1,ub)*.92)-.06*ub,w=.12*(1-.55*ub)*Math.min(1,ub/.1);
+   if(Math.abs(v-vb)<w/2){const hr=vn(u*75,(v-vb)*18)*.5+vn(u*22,(v-vb)*70)*.5;Lm=.62+.4*hr;rho=.2+.55*(1-hr);brow=true;}
+   else if(Math.abs(v-vb)<w)Lm*=.8;}
+  if(Math.abs(u)<1.05&&v<ly){const kq=Math.sqrt(k);if(v>ly-.12*kq-.05)Lm+=.12;if(Math.abs(v-(ly-.13*kq-.08))<.02)Lm*=.5;}   // lower lid + tear trough
+  Lm+=.2*Math.exp(-(Math.pow(u+.15,2)+Math.pow(v+.85,2))/.32);                         // cheekbone
+  Lm*=1-.42*ss(-1.1,-1.6,u);Lm*=1-.2*ss(1.1,1.6,u);                                    // nose side / temple
+  Lm+=(vn(u*110,v*110)-.5)*.16+(vn(u*36,v*36)-.5)*.1;
+  if(!brow){const cm=ss(.4,.7,vn(u*7+2,v*7)*.6+vn(u*21,v*21)*.4);Lm*=.1+1.35*cm;}
+  Lm*=1-(brow?.2:.6)*ss(.7,1.2,Math.hypot(u/1.6,v/.95));
+  Lm=cl(Lm,0,1);
+  if(!brow)rho=(Lm>.62?.1:Lm>.46?.48:Lm>.3?.75:.95)+(vn(u*20,v*20)-.5)*.3;
+  SK.lum[i]=Lm;SK.rho[i]=cl(rho,0,1);}}
+function frame(now){
+ requestAnimationFrame(frame);
+ if(now-last<26)return;if(!SK)bake();
+ const dt=Math.min(now-last,60);last=now;const T=now/1000;
+ if(now-lastMove>4000){tx=Math.sin(T/2.3)*.8+Math.sin(T*1.3)*.05;ty=Math.sin(T/3.1+1)*.5;}
+ const kS=1-Math.exp(-dt/110);mx+=(tx-mx)*kS;my+=(ty-my)*kS;speed*=Math.exp(-dt/220);pup+=((1+Math.min(speed,1.3)*.45)-pup)*(1-Math.exp(-dt/120));
+ nextBlink-=dt;if(nextBlink<0){blinkT=1;nextBlink=2500+Math.random()*5000;}
+ let lid=1;if(blinkT>0){blinkT-=dt/240;lid=blinkT<=0?1:Math.max(Math.abs(blinkT*2-1),.02);}
+ const a=aSz(),b=a*.38*lid,R=a*.8,cT=Math.cos(TL),sT=Math.sin(TL);
+ const ex=mx*a*.05,ey=-my*a*.03,ox=W/2+mx*a*.03,oy=H/2+my*a*.02;
+ const yaw=mx*.62,pt=my*.42,f=[Math.sin(yaw)*Math.cos(pt),-Math.sin(pt),Math.cos(yaw)*Math.cos(pt)];
+ let e1=[f[2],0,-f[0]];const l1=Math.hypot(e1[0],e1[2])||1;e1=[e1[0]/l1,0,e1[2]/l1];
+ const e2=[f[1]*e1[2]-f[2]*e1[1],f[2]*e1[0]-f[0]*e1[2],f[0]*e1[1]-f[1]*e1[0]];
+ const Lg=[-.42,.5,.76],Hh=[Lg[0]*.5,Lg[1]*.5,(Lg[2]+1)*.5],hl=Math.hypot(...Hh);
+ const th_i=.5,th_p=.23*pup;
+ if(!BUF)BUF=[0,1,2,3].map(()=>{const g=[];for(let r=0;r<rows;r++)g.push(new Array(cols).fill(' '));return g;});
+ const L=BUF;for(const g of L)for(const row of g)row.fill(' ');
+ for(let r=0;r<rows;r++){for(let c=0;c<cols;c++){
+  const X=c*CW+CW/2-ox,Y=-(r*CH+CH/2-oy),xr=X*cT+Y*sT,yr=-X*sT+Y*cT,t=xr/a;
+  let lum=0,rho=0,dOut=0,open=false;
+  const k=Math.max(0,1-t*t),uy=b*Math.pow(k,.75)*1.2,ly=-b*Math.pow(k,.9)*.85;
+  if(Math.abs(t)<1&&yr<uy&&yr>ly)open=true;
+  else if(Math.abs(t)>=1)dOut=Math.hypot(Math.abs(xr)-a,yr);else dOut=yr>=uy?yr-uy:ly-yr;
+  if(open){
+   const dE=Math.min(uy-yr,yr-ly),ao=cl(dE/(b*.5+1),0,1),aoU=cl((uy-yr)/(b*.7+1),0,1);
+   const sx_=xr-ex,sy_=yr-ey,q=sx_*sx_+sy_*sy_;
+   if(q<R*R){
+    const z=Math.sqrt(R*R-q),n=[sx_/R,sy_/R,z/R],nf=n[0]*f[0]+n[1]*f[1]+n[2]*f[2],th=Math.acos(cl(nf,-1,1));
+    const phi=Math.atan2(n[0]*e2[0]+n[1]*e2[1]+n[2]*e2[2],n[0]*e1[0]+n[1]*e1[1]+n[2]*e1[2]);
+    const diff=Math.max(0,n[0]*Lg[0]+n[1]*Lg[1]+n[2]*Lg[2]);
+    if(th<th_i){
+     const s=vn(phi*3.2+T*.05,th*16)*.55+vn(phi*8.5,th*6)*.45,rd=th/th_i;
+     lum=.3+.75*s;rho=.15+.75*Math.pow(s,1.6);
+     if(rd>.84){lum*=.35;rho=1;} else if(rd>.7)lum*=.8;
+     if(th<th_p){lum=0;}
+     else if(th<th_p*1.35){lum*=.35;rho=1;}
+     const gx=n[0]*Hh[0]/hl+n[1]*Hh[1]/hl+n[2]*Hh[2]/hl;
+     if(gx>.99){lum=1;rho=0;}
+    }else{
+     lum=1;const v=vn(phi*10+vn(th*4,phi*2)*3,th*5+T*.02);
+     rho=.02+ss(.65,1,Math.abs(t))*.4+(1-ao)*.3;
+     if(v>.7-rho*.1){rho=.9;lum=.85;}
+    }
+    lum*=(.5+.7*diff)*(.3+.7*aoU)*(.7+.3*ao);
+    lum=th<th_p?0:lum;
+    lum+=(h(c,r)-.5)*.08;
+   }else{lum=.22*ao;rho=1;}
+   if(lum>.05){L[rho<.34?0:rho<.68?1:2][r][c]=glyph(lum,c,r);}
+  }else{
+   const si=r*cols+c;lum=SK.lum[si];rho=SK.rho[si];
+   let lash=null;
+   if(Math.abs(t)<.97){const dU=yr-uy,dL=ly-yr,tol=CW*.6/a;
+    if(dU>-CH*.3&&dU<a*.085*lid+CH*.5){const i=Math.floor(t*58),ti=(i+.5)/58+Math.sign(t)*Math.max(dU,0)/a*.5;if(Math.abs(t-ti)<tol&&h(i,3)>.22)lash=t<-.12?'\\':t>.12?'/':'|';}
+    else if(dL>-CH*.3&&dL<a*.03+CH*.3){const i=Math.floor(t*40);if(Math.abs(t-(i+.5)/40)<tol&&h(i,8)>.5)lash='|';}}
+   const gap=b*.06+CH*.9,rw=b*.07+CH*1.1;
+   if(lash){L[h(r,c)>.6?1:2][r][c]=lash;}
+   else if(dOut<gap){lum=0;}
+   else if(dOut<gap+rw&&Math.abs(t)<1.02){lum=(.6+.3*h(c,r))*(1-.5*(dOut-gap)/rw);rho=.15+.35*h(r,c*2);}
+   if(!lash&&lum>.17){L[rho<.3?0:rho<.62?1:rho<.85?2:3][r][c]=glyph(Math.min(lum,1),c,r);}
+  }
+ }}
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.fillStyle='#030103';ctx.fillRect(0,0,W,H);
+ ctx.font=FONT;ctx.textBaseline='top';
+ for(let t=3;t>=0;t--){ctx.fillStyle=COL[t];for(let r=0;r<rows;r++){const s=L[t][r].join('');if(s.trim())ctx.fillText(s,0,r*CH);}}
+ sx.clearRect(0,0,sm.width,sm.height);sx.filter='blur(2px)';sx.drawImage(cv,0,0,sm.width,sm.height);sx.filter='none';
+ ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.4;ctx.drawImage(sm,0,0,W,H);
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ ctx.fillStyle='rgba(0,0,0,.12)';for(let y=0;y<H;y+=3)ctx.fillRect(0,y,W,1);
+ const g=ctx.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,Math.max(W,H)*.78);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.88)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
+requestAnimationFrame(frame);
+</script></body></html>
