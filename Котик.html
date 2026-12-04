@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Котик</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{overflow:hidden;background:linear-gradient(180deg,#f7e5d2 0%,#f4ecdf 55%,#e6eeee 100%);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+svg{width:100vw;height:100vh;display:block;touch-action:manipulation}
+</style>
+</head>
+<body>
+<svg id="sv" viewBox="-60 150 540 420" role="img" aria-label="Котик за клавиатурой"></svg>
+<script>
+(()=>{
+const sv=document.getElementById('sv'),$=(t,a,p)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);(p||sv).appendChild(e);return e};
+const BODY='#111111',EYE='#b9e04c',KB=['#222d26','#fffdf3','#ffa43a'];
+const G=$('g',{});
+// tail, body
+const tail=$('path',{fill:'none',stroke:BODY,'stroke-width':19,'stroke-linecap':'round','stroke-linejoin':'round'},G);
+const hipE=$('ellipse',{cx:215,cy:454,rx:80,ry:44,fill:BODY},G);
+const torso=$('line',{stroke:BODY,'stroke-width':102,'stroke-linecap':'round'},G);
+[174,256].forEach(x=>$('ellipse',{cx:x,cy:483,rx:27,ry:13,fill:BODY},G));
+// head
+const head=$('g',{},G);
+$('ellipse',{cx:0,cy:0,rx:68,ry:58,fill:BODY},head);
+$('path',{d:'M-60 -16L-54 -88L-4 -48Z M60 -16L54 -88L4 -48Z',fill:BODY,stroke:BODY,'stroke-width':9,'stroke-linejoin':'round'},head);
+const eyes=[-30,30].map(x=>{const g=$('g',{},head);$('ellipse',{cx:x,cy:-2,rx:19.5,ry:21.5,fill:EYE},g);const pu=$('ellipse',{cx:x,cy:-2,rx:6,ry:13.5,fill:'#0a0a0a'},g);const hl=$('circle',{cx:x-5,cy:-9,r:3.6,fill:'#fff'},g);return{g,pu,hl,x}});
+$('path',{d:'M-46 22l-34-7M-46 30l-37 3M46 22l34-7M46 30l37 3',fill:'none',stroke:'rgba(255,255,255,.7)','stroke-width':1.6,'stroke-linecap':'round'},head);
+// mouse pad + mouse
+$('rect',{x:-46,y:468,width:116,height:98,rx:20,fill:'rgba(70,55,40,.10)'},G);
+const mouse=$('g',{},G);let mp={x:12,y:517};
+$('circle',{cx:0,cy:0,r:17.5,fill:KB[1],stroke:'#15130f','stroke-width':3},mouse);const mL=$('path',{d:'M0 -17v11M-16 -6h32',stroke:KB[2],'stroke-width':2,fill:'none'},mouse);
+// keyboard
+const kg=$('g',{},G);
+$('rect',{x:80,y:486,width:265,height:68,rx:10,fill:KB[0]},kg);
+const KEYS={},keyEls=[],U=17;
+const ROWS=[[...'`1234567890-=',['Backspace',2]],[['Tab',1.5],...'qwertyuiop[]',['\\',1.5]],[['CapsLock',1.75],...`asdfghjkl;'`,['Enter',2.25]],[['Shift',2.25],...'zxcvbnm,./',['Shift ',2.75]],[['Control',1.25],['Meta',1.25],['Alt',1.25],[' ',6.25],['Alt ',1.25],['Meta ',1.25],['ContextMenu',1.25],['Control ',1.25]]];
+ROWS.forEach((row,ri)=>{let x=85;const y=491+ri*12;row.forEach(k=>{const id=Array.isArray(k)?k[0]:k,w=(Array.isArray(k)?k[1]:1)*U;const e=$('rect',{x:x+1,y,width:w-2,height:10,rx:2.6,fill:KB[1],'data-k':id},kg);KEYS[id]={x:x+w/2,y:y+5,e};keyEls.push(e);x+=w})});
+
+// arms
+const arms=[0,1].map(i=>{const a=$('line',{'stroke-width':29,'stroke':BODY,'stroke-linecap':'round'},G);const l=$('line',{'stroke-width':2,'stroke':'rgba(255,255,255,.16)','stroke-linecap':'round'},G);const p=$('ellipse',{rx:17,ry:12.5,fill:BODY},G);return{a,l,p,i,x:i?240:192,y:489,tx:i?240:192,ty:489,hx:i?240:192,hy:489,tok:0,act:0}});
+const tags=Array.from({length:6},()=>{const g=$('g',{'pointer-events':'none'},G);g.style.opacity=0;const r=$('rect',{rx:11,height:40,fill:'#222'},g);const t=$('text',{'font-size':27,'font-weight':800,fill:'#fff','text-anchor':'middle','font-family':'system-ui,sans-serif',y:30},g);return{g,r,t}});let ti=0;
+function pop(x,label){const o=tags[ti++%tags.length],w=Math.max(42,label.length*16+24);o.t.textContent=label;o.r.setAttribute('width',w);o.r.setAttribute('x',x-w/2);o.t.setAttribute('x',x);const s=o.g.style;s.transition='none';s.opacity=1;s.transform='translateY(436px)';o.g.getBoundingClientRect();s.transition='transform .9s ease-out,opacity .9s ease-in';s.transform='translateY(392px)';s.opacity=0}
+const CM={Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backquote:'`',Space:' ',Escape:'`',NumpadEnter:'Enter',ShiftLeft:'Shift',ShiftRight:'Shift ',ControlLeft:'Control',ControlRight:'Control ',AltLeft:'Alt',AltRight:'Alt ',MetaLeft:'Meta',MetaRight:'Meta '};
+// Обои на рабочем столе могут получать неверный e.code, поэтому клавишу определяем по keyCode и e.key
+const VK={8:'Backspace',9:'Tab',13:'Enter',16:'Shift',17:'Control',18:'Alt',20:'CapsLock',27:'`',32:' ',91:'Meta',92:'Meta ',93:'ContextMenu',186:';',187:'=',188:',',189:'-',190:'.',191:'/',192:'`',219:'[',220:'\\',221:']',222:"'"};
+function idOf(e){const n=e.keyCode;
+ if(n>=65&&n<=90||n>=48&&n<=57)return String.fromCharCode(n).toLowerCase();
+ if(n>=96&&n<=105)return String(n-96);
+ if(VK[n])return VK[n];
+ const ru='йцукенгшщзхъфывапролджэячсмитьбюё',en="qwertyuiop[]asdfghjkl;'zxcvbnm,.`";
+ const k=(e.key||'').toLowerCase(),i=k.length==1?ru.indexOf(k):-1;
+ if(i>=0)return en[i];
+ if(KEYS[k])return k;
+ if(KEYS[e.key])return e.key;
+ return CM[e.code]||null}
+const lab=e=>e.key==' '?'пробел':e.key.length==1?e.key:({Control:'Ctrl',Meta:'Win',Escape:'Esc',CapsLock:'Caps'}[e.key]||e.key);
+// actions
+function usePaw(p,x,y,hold){p.tok++;p.act=1;const t=p.tok;p.tx=x;p.ty=y-20;setTimeout(()=>{if(p.tok===t)p.ty=y},70);setTimeout(()=>{if(p.tok===t)p.act=0},hold)}
+let alt=0,hash=0,lastMove=0,lock=0,lastAct=performance.now();
+function tapPaw(K,held){const paw=K.x<205?arms[0]:K.x>227?arms[1]:arms[alt^=1];usePaw(paw,K.x,K.y-3,held?420:260);lock=performance.now()+1100}
+function type(id,label,held){
+ const K=KEYS[id];if(!K)return;
+ lastAct=performance.now();if(S>.4){if(q.length<6)q.push([K,held])}else tapPaw(K,held);
+ K.e.setAttribute('fill',KB[2]);if(!held)setTimeout(()=>K.e.setAttribute('fill',KB[1]),140);
+ pop(K.x,label);
+}
+function typeOld(ch){
+ const SM={'~':'`','!':'1','@':'2','#':'3','$':'4','%':'5','^':'6','&':'7','*':'8','(':'9',')':'0','_':'-','+':'=','{':'[','}':']','|':'\\',':':';','"':"'",'<':',','>':'.','?':'/'};
+ let k=ch.length==1?ch.toLowerCase():ch=='Escape'?'`':ch;k=SM[k]||k;
+ if(!KEYS[k]){hash=(hash*7+ch.length*3+1)%30;k='qwertyuiopasdfghjkl;zxcvbnm,./'[hash]}
+ const K=KEYS[k],label=ch==' '?'пробел':ch;
+ const paw=K.x<205?arms[0]:K.x>227?arms[1]:arms[alt^=1];
+ usePaw(paw,K.x,K.y-3,260);lock=performance.now()+1100;
+ K.e.setAttribute('fill',KB[2]);setTimeout(()=>K.e.setAttribute('fill',KB[1]),140);
+ tagT.textContent=label;const w=Math.max(26,label.length*7.5+14);tagR.setAttribute('width',w);tagR.setAttribute('x',K.x-w/2);tagT.setAttribute('x',K.x);
+ tag.style.transition='none';tag.setAttribute('opacity',1);requestAnimationFrame(()=>{tag.style.transition='opacity .45s';tag.setAttribute('opacity',0)});
+}
+function click(){lastAct=lastMove=performance.now();if(S<.4)usePaw(arms[0],mp.x,mp.y,320)}
+addEventListener('keydown',e=>{type(idOf(e),lab(e),true)});addEventListener('keyup',e=>{const K=KEYS[idOf(e)];if(K)K.e.setAttribute('fill',KB[1])});addEventListener('blur',()=>keyEls.forEach(e=>e.setAttribute('fill',KB[1])));
+keyEls.forEach(e=>e.addEventListener('pointerdown',ev=>{ev.stopPropagation();type(e.dataset.k,e.dataset.k==' '?'пробел':e.dataset.k.trim(),false)}));
+addEventListener('pointerdown',click);
+addEventListener('wheel',click,{passive:true});
+const m={x:innerWidth/2,y:innerHeight/3};
+addEventListener('pointermove',e=>{m.x=e.clientX;m.y=e.clientY;lastMove=lastAct=performance.now()});
+let L=0,S=0,nextBlink=2000,blink=0,qNext=0;const q=[];
+const zs=[0,1,2].map(i=>{const t=$('text',{'font-size':26+i*6,'font-weight':800,fill:'#8a7a6a','font-family':'system-ui,sans-serif',opacity:0},G);t.textContent='z';return t});
+function frame(t){
+ const ctm=sv.getScreenCTM();
+ const idle=t-lastAct>30000;S+=((idle?1:0)-S)*(idle?.022:.03);if(S<.4&&q.length&&t>qNext){const[K,held]=q.shift();tapPaw(K,held);qNext=t+110}
+ const lt=(t-lastMove<1800&&t>lock&&S<.02)?1:0;L+=(lt-L)*.07;
+ mp.x+=(12+(m.x/innerWidth-.5)*72-mp.x)*.25;mp.y+=(517+(m.y/innerHeight-.5)*56-mp.y)*.25;
+ mouse.setAttribute('transform',`translate(${mp.x} ${mp.y})`);
+ const br=Math.sin(t/(900+S*700))*(1.3+S*1.6),sw=Math.sin(t/650)*(1-S*.85);
+ const e1=S*S*(3-2*S);const cx=(215-32*L)*(1-e1)+196*e1,cy=(376+4*L+br*.6)*(1-e1)+(446+br*.5)*e1,hx=(215-58*L)*(1-e1)+178*e1,hy=(268+10*L+br)*(1-e1)+(452+br*.8)*e1;
+ torso.setAttribute('x1',215);torso.setAttribute('y1',448);torso.setAttribute('x2',cx);torso.setAttribute('y2',cy);torso.setAttribute('stroke-width',102-26*e1);hipE.setAttribute('ry',44-8*e1);hipE.setAttribute('cy',454+8*e1);
+ const tilt=(-8*L+(Math.max(-.5,Math.min(.5,m.x/innerWidth-.5)))*5)*(1-e1)-14*e1;
+ head.setAttribute('transform',`translate(${hx} ${hy}) rotate(${tilt})`);
+ zs.forEach((z,i)=>{const ph=(t/2600+i/3)%1;z.setAttribute('x',hx+48+ph*40+i*8);z.setAttribute('y',hy-72-ph*70);z.setAttribute('opacity',Math.max(0,S-.6)*2.5*Math.sin(ph*Math.PI))});
+ eyes.forEach(e=>{if(!ctm)return;const px=ctm.a*(hx+e.x)+ctm.e,py=ctm.d*(hy-2)+ctm.f,dx=m.x-px,dy=m.y-py,d=Math.hypot(dx,dy)||1,k=Math.min(8,d/40);const ox=e.x+dx/d*k,oy=-2+dy/d*k*.85;e.pu.setAttribute('cx',ox);e.pu.setAttribute('cy',oy);e.hl.setAttribute('cx',ox-5);e.hl.setAttribute('cy',oy-7)});
+ if(t>nextBlink){blink=t+130;nextBlink=t+2500+Math.random()*3000}
+ const bs=Math.min(t<blink?.1:1,1-S*.93);eyes.forEach(e=>e.g.setAttribute('transform',`translate(0 ${-2*(1-bs)}) scale(1 ${bs})`));
+ {const A=[278,456,324,462,344,424+sw*8,346,388+sw*10,346,338+sw*14,366+sw*12,326+sw*16],B=[278,470,330,482,362,474+sw*2,356,452,346,440,318,448+sw*2],n=A.map((v,i)=>v+(B[i]-v)*e1);tail.setAttribute('d',`M${n[0]} ${n[1]}C${n[2]} ${n[3]} ${n[4]} ${n[5]} ${n[6]} ${n[7]}S${n[8]} ${n[9]} ${n[10]} ${n[11]}`)}
+ arms[0].hx=(192+(mp.x-192)*L)*(1-e1)+170*e1;arms[0].hy=(489+(mp.y-489)*L)*(1-e1)+494*e1;arms[1].hx=240*(1-e1)+232*e1;arms[1].hy=489*(1-e1)+494*e1;
+ arms.forEach(a=>{
+  if(!a.act){a.tx=a.hx;a.ty=a.hy}
+  a.x+=(a.tx-a.x)*.3;a.y+=(a.ty-a.y)*.3;
+  const sx=cx+(a.i?32:-32),sy=cy+24;
+  a.a.setAttribute('x1',sx);a.a.setAttribute('y1',sy);a.a.setAttribute('x2',a.x);a.a.setAttribute('y2',a.y);
+  a.l.setAttribute('x1',sx+(a.i?-7:7));a.l.setAttribute('y1',sy+6);a.l.setAttribute('x2',a.x+(a.i?-6:6));a.l.setAttribute('y2',a.y-6);
+  a.p.setAttribute('cx',a.x);a.p.setAttribute('cy',a.y+2);
+ });
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
