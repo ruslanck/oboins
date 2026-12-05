@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crimson Eye 3D</title>
+<style>html,body{margin:0;height:100%;background:#030103;overflow:hidden;cursor:none}canvas{display:block;position:absolute;left:0;top:0;width:100%;height:100%}</style>
+</head><body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const RAMP=" .,:;-=+*xo#%8&$@",N=RAMP.length;
+const renderer=new THREE.WebGLRenderer({antialias:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+document.body.appendChild(renderer.domElement);
+
+// glyph atlas
+const ac=document.createElement('canvas'),GW=40,GH=64;ac.width=GW*N;ac.height=GH;
+const ax=ac.getContext('2d');ax.fillStyle='#000';ax.fillRect(0,0,ac.width,ac.height);
+ax.fillStyle='#fff';ax.font='bold 54px Consolas,"Courier New",monospace';ax.textAlign='center';ax.textBaseline='middle';
+for(let i=0;i<N;i++)ax.fillText(RAMP[i],i*GW+GW/2,GH/2+3);
+const atlas=new THREE.CanvasTexture(ac);atlas.minFilter=atlas.magFilter=THREE.LinearFilter;atlas.generateMipmaps=false;
+
+// 3D scene (rendered to a small grayscale target, then turned into glyphs)
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,.1,50);camera.position.z=5.8;
+const rt=new THREE.WebGLRenderTarget(4,4,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+
+const noise=`
+float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+const eyeMat=new THREE.ShaderMaterial({
+ uniforms:{uT:{value:0},uP:{value:1}},
+ vertexShader:`varying vec3 vP,vN;
+  void main(){float t=acos(clamp(position.z,-1.,1.));vec3 p=position*(1.+.1*(1.-smoothstep(.12,.75,t)));
+   vP=position;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+ fragmentShader:`uniform float uT,uP;varying vec3 vP,vN;`+noise+`
+  void main(){
+   vec3 p=normalize(vP),N=normalize(vN);
+   float th=acos(clamp(p.z,-1.,1.)),ph=atan(p.y,p.x);
+   vec3 L=normalize(vec3(-.5,.6,.8)),H=normalize(L+vec3(0,0,1));
+   float diff=max(dot(N,L),0.),spec=pow(max(dot(N,H),0.),110.);
+   float ri=.55,lum;
+   if(th<ri){
+    float rd=th/ri,a=ph+uT*.05;
+    vec2 q=vec2(cos(a),sin(a));
+    float s=n3(vec3(q*5.,th*14.))*.55+n3(vec3(q*13.+7.,th*5.))*.45;
+    lum=.3+.5*s+.16*smoothstep(.1,0.,abs(rd-.42));
+    lum*=mix(1.,.28,smoothstep(.76,1.,rd));
+    float pr=.2*uP;
+    lum*=smoothstep(pr,pr*1.6,th);
+    if(th<pr)lum=0.;
+    lum*=.4+.85*diff;
+   }else{
+    float v1=n3(p*6.+uT*.02),v2=n3(p*15.+3.);
+    float vein=smoothstep(.05,0.,abs(v1-.5))*.9+smoothstep(.04,0.,abs(v2-.5))*.5;
+    lum=.86+(n3(p*30.)-.5)*.12;
+    lum-=.42*vein*smoothstep(.55,1.2,th);
+    lum*=smoothstep(ri,ri+.05,th)*.8+.2;
+    lum*=.3+.85*diff;
+    lum*=mix(.45,1.,N.z);
+   }
+   lum=mix(lum,1.,smoothstep(.45,.85,spec));
+   gl_FragColor=vec4(vec3(clamp(lum,0.,1.)),1.);}`
+});
+const geo=new THREE.SphereGeometry(1,128,96);geo.rotateX(Math.PI/2);
+const eye=new THREE.Mesh(geo,eyeMat);scene.add(eye);
+
+const ringMat=new THREE.MeshBasicMaterial({color:new THREE.Color(.62,.62,.62)});
+const ring1=new THREE.Mesh(new THREE.TorusGeometry(1.5,.03,12,160),ringMat);
+const ring2=new THREE.Mesh(new THREE.TorusGeometry(1.32,.022,12,140),new THREE.MeshBasicMaterial({color:new THREE.Color(.42,.42,.42)}));
+scene.add(ring1,ring2);
+
+// ASCII pass
+const quadScene=new THREE.Scene(),quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const asciiMat=new THREE.ShaderMaterial({
+ uniforms:{tS:{value:rt.texture},tA:{value:atlas},uG:{value:new THREE.Vector2(100,60)},uR:{value:new THREE.Vector2(1,1)},uN:{value:N}},
+ vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`uniform sampler2D tS,tA;uniform vec2 uG,uR;uniform float uN;varying vec2 vU;
+  void main(){
+   vec2 g=vU*uG,cell=floor(g),f=fract(g);
+   float lum=texture2D(tS,(cell+.5)/uG).r;
+   float idx=floor(clamp(lum,0.,.999)*uN);
+   float m=texture2D(tA,vec2((idx+f.x)/uN,f.y)).r;
+   if(lum<.05)m=0.;
+   vec3 c0=vec3(.937,.914,.918),c1=vec3(.933,.165,.306),c2=vec3(.639,.067,.173),c3=vec3(.302,.031,.094);
+   vec3 col=mix(c3,c2,smoothstep(.08,.3,lum));col=mix(col,c1,smoothstep(.35,.62,lum));col=mix(col,c0,smoothstep(.72,.95,lum));
+   vec2 q=(vU-.5)*vec2(uR.x/uR.y,1.);
+   vec3 o=vec3(.012,.004,.012)+vec3(.12,.012,.04)*exp(-dot(q,q)*4.5)+vec3(.5,.03,.12)*lum*.09;
+   o+=col*m*(.6+.7*lum);
+   o*=1.-.13*step(2.,mod(gl_FragCoord.y,3.));
+   o*=1.-.85*smoothstep(.35,.95,length(q));
+   gl_FragColor=vec4(o,1.);}`
+});
+quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),asciiMat));
+
+function resize(){
+ const W=innerWidth,H=innerHeight,CH=Math.max(7,H/110),CW=CH*.6;
+ const cols=Math.ceil(W/CW),rows=Math.ceil(H/CH);
+ renderer.setSize(W,H);rt.setSize(cols*2,rows*2);
+ asciiMat.uniforms.uG.value.set(cols,rows);asciiMat.uniforms.uR.value.set(W,H);
+ camera.aspect=W/H;camera.updateProjectionMatrix();
+ const s=Math.min(1,W/H*1.15);camera.position.z=5.8/Math.max(s,.55);
+}
+addEventListener('resize',resize);resize();
+
+// input + motion
+let tx=0,ty=0,gx=0,gy=0,speed=0,lastMove=-1e9,flipStart=-1,flipAt=4,flipAng=0,last=performance.now();
+addEventListener('pointermove',e=>{const nx=(e.clientX/innerWidth-.5)*2,ny=(e.clientY/innerHeight-.5)*2;speed+=Math.hypot(nx-tx,ny-ty)*3;tx=nx;ty=ny;lastMove=performance.now();});
+addEventListener('pointerdown',()=>{if(flipStart<0)flipStart=performance.now()/1000;});
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+
+function frame(now){
+ requestAnimationFrame(frame);
+ const dt=Math.min(now-last,60);last=now;const T=now/1000;
+ if(now-lastMove>3500){tx=Math.sin(T/2.3)*.85+Math.sin(T*1.3)*.07;ty=Math.sin(T/3.1+1)*.55;
+  if(flipStart<0&&T>flipAt){flipStart=T;}}
+ if(flipStart>=0){const p=(T-flipStart)/2.4;if(p>=1){flipStart=-1;flipAng=0;flipAt=T+7+Math.random()*5;}else flipAng=ease(p)*Math.PI*2;}
+ const k=1-Math.exp(-dt/140);gx+=(tx-gx)*k;gy+=(ty-gy)*k;speed*=Math.exp(-dt/220);
+ eye.rotation.set(gy*.5,gx*.75+flipAng,Math.sin(T*.5)*.25+T*.12,'YXZ');
+ eyeMat.uniforms.uT.value=T;eyeMat.uniforms.uP.value=1+.1*Math.sin(T*1.7)+Math.min(speed,1.3)*.45;
+ ring1.rotation.set(T*.35,T*.22,.6);ring2.rotation.set(1.1,-T*.45,T*.18);
+ const sc=1+.015*Math.sin(T*1.1);eye.scale.setScalar(sc);
+ renderer.setRenderTarget(rt);renderer.render(scene,camera);
+ renderer.setRenderTarget(null);renderer.render(quadScene,quadCam);
+}
+requestAnimationFrame(frame);
+</script></body></html>
