@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Angel wallpaper</title>
+<style>
+  /* MODE: "scene" = готовая картинка на весь экран (как референс, с фоном)
+           "cutout" = PNG ангела без фона (он реально спускается с неба) */
+  html, body { margin:0; height:100%; overflow:hidden; background:#6f6e68; }
+  body { background:radial-gradient(ellipse 70% 80% at 50% 8%, #f1f0ea 0%, #cfcec6 32%, #94938c 70%, #5f5e59 100%); }
+  #stage { position:fixed; inset:0; perspective:1400px; overflow:hidden; }
+  #art { position:absolute; left:50%; top:50%; will-change:transform,filter; transform-style:preserve-3d; }
+  #art img { display:block; }
+  .scene #art img { width:100vw; height:100vh; object-fit:cover; }
+  .cutout #art img { height:96vh; width:auto; filter:drop-shadow(0 0 30px rgba(120,0,0,.35)); }
+  #spot, #flash, #vig, #grain, canvas { position:fixed; inset:0; pointer-events:none; width:100%; height:100%; }
+  #spot { mix-blend-mode:soft-light; opacity:.7; }
+  #flash { background:#fff; }
+  #vig { background:radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(10,6,6,.6) 100%); }
+  #grain { mix-blend-mode:overlay; opacity:.3;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  body.cutout { background:radial-gradient(ellipse 60% 90% at 50% 0%, #6d7075 0%, #35383c 35%, #17181b 70%, #0a0a0c 100%); }
+  #shaft, #floor { position:fixed; pointer-events:none; display:none; }
+  .cutout #shaft { display:block; left:0; top:0; width:100vw; height:100vh;
+    background:radial-gradient(ellipse 20% 95% at 50% 0%, rgba(255,255,255,.8) 0%, rgba(255,255,255,.28) 45%, rgba(255,255,255,0) 100%);
+    animation:pulse 7s ease-in-out infinite alternate; }
+  @keyframes pulse { from { opacity:.5; } to { opacity:.9; } }
+  .cutout #floor { display:block; left:0; right:0; bottom:0; height:14vh; background:linear-gradient(180deg, transparent, rgba(5,4,5,.9)); }
+  .wrap { position:relative; }
+  #eyes { position:absolute; inset:0; display:none; pointer-events:none; }
+  .cutout #eyes { display:block; }
+  .eye { position:absolute; width:1.9%; aspect-ratio:2.7/1; transform:translate(-50%,-50%); opacity:0;
+    border-radius:50%; background:radial-gradient(ellipse at center, #fff 0%, #ffd9d2 16%, #ff2626 46%, rgba(150,0,0,0) 74%);
+    filter:drop-shadow(0 0 6px #ff1c1c) drop-shadow(0 0 16px rgba(255,0,0,.75)); }
+  #msg { position:fixed; inset:0; display:none; align-items:center; justify-content:center; color:#2a1a1a;
+    font:20px/1.5 Georgia,serif; text-align:center; padding:10vw; }
+</style>
+</head>
+<body class="scene">
+<div id="shaft"></div><div id="stage"><div id="art"><div class="wrap"><img id="img" alt=""><div id="eyes"><div class="eye" style="left:48.86%;top:18.41%"></div><div class="eye" style="left:51.14%;top:18.41%"></div></div></div></div></div><div id="floor"></div>
+<div id="spot"></div><canvas id="fx"></canvas><div id="vig"></div><div id="grain"></div><div id="flash"></div>
+<div id="msg">Положи рядом с index.html картинку <b>angel.png</b> (или angel.webp / angel.jpg)</div>
+
+<script>
+(() => {
+  /* ===== настройки ===== */
+  const MODE = "cutout";       // "cutout" (ангел спускается) или "scene" (картинка целиком)
+  const DESCENT_MS = 5000;     // длительность спуска
+  const TILT = 1;              // сила наклона за курсором (0 — выключить)
+
+  document.body.className = MODE;
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  /* поиск картинки */
+  const img = $("img"), names = ["angel.png", "angel.webp", "angel.jpg", "angel.jpeg"]; let ni = 0;
+  img.onerror = () => { ni++; if (ni < names.length) img.src = names[ni]; else $("msg").style.display = "flex"; };
+  img.src = names[0];
+
+  /* ввод */
+  let mx = innerWidth / 2, my = innerHeight * .4, sx = mx, sy = my;
+  const mv = e => { mx = e.clientX; my = e.clientY; };
+  addEventListener("mousemove", mv); addEventListener("pointermove", mv);
+  addEventListener("touchmove", e => mv(e.touches[0]), { passive: true });
+
+  /* частицы */
+  const cv = $("fx"), ctx = cv.getContext("2d"); let W, H;
+  const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
+  addEventListener("resize", size); size();
+  const dust = Array.from({length:80}, () => ({x:rnd(0,2600), y:rnd(0,1500), r:rnd(.6,2.2), v:rnd(.1,.5), a:rnd(.15,.5)}));
+  const fea  = Array.from({length:16}, () => ({x:rnd(0,2600), y:rnd(-900,1200), s:rnd(5,12), v:rnd(.3,.9), ph:rnd(0,6), r:rnd(0,6)}));
+  const red  = Array.from({length:22}, () => ({x:rnd(0,2600), y:rnd(0,1200), s:rnd(1.5,4), vx:rnd(-.4,.4), vy:rnd(-.2,.5), a:rnd(.3,.8)}));
+
+  const t0 = performance.now(); let last = t0;
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  const art = $("art"), spot = $("spot"), flash = $("flash"), eyes = [...document.querySelectorAll(".eye")];
+  let nextBlink = t0 + 6500, blinkEnd = 0;
+
+  function frame(now) {
+    const dt = Math.min(50, now - last) / 16; last = now;
+    const p = clamp((now - t0) / DESCENT_MS, 0, 1), v = 1 - ease(p);
+
+    sx += (mx - sx) * .06 * dt; sy += (my - sy) * .06 * dt;
+    const nx = sx / innerWidth - .5, ny = sy / innerHeight - .5;
+    const ry = nx * 9 * TILT, rx = -ny * 6 * TILT, px = -nx * 2.2 * TILT, py = -ny * 1.6 * TILT;
+
+    let dy, scale, blur = v * 10, bob = p >= 1 ? Math.sin(now / 1600) * .5 : 0;
+    if (MODE === "scene") { dy = -22 * v; scale = 1.1 + v * .1; }
+    else { dy = -(110 + 20) * v; scale = 1; }
+    art.style.transform =
+      `translate(calc(-50% + ${px}vw), calc(-50% + ${dy + py + bob}vh)) rotateX(${rx}deg) rotateY(${ry}deg) scale(${scale})`;
+    art.style.filter = blur > .2 ? `blur(${blur}px)` : "none";
+    flash.style.opacity = MODE === "scene" ? v * .85 : 0;
+
+    /* глаза: загораются после приземления и смотрят на курсор */
+    if (MODE === "cutout") {
+      const r = img.getBoundingClientRect(), ex = r.left + r.width * .5, ey = r.top + r.height * .1841;
+      const dx = mx - ex, dy = my - ey, d = Math.hypot(dx, dy) || 1, near = clamp(1 - d / (innerWidth * .6), 0, 1);
+      const ox = dx / d * Math.min(1, d / 260) * r.width * .0042, oy = dy / d * Math.min(1, d / 260) * r.width * .0016;
+      if (now > nextBlink) { blinkEnd = now + 170; nextBlink = now + rnd(3500, 8000); }
+      const blink = now < blinkEnd ? .08 : 1;
+      const on = clamp((p - .82) / .18, 0, 1);
+      eyes.forEach(e => {
+        e.style.opacity = on * (.8 + near * .2);
+        e.style.transform = `translate(calc(-50% + ${ox}px), calc(-50% + ${oy}px)) scaleY(${blink}) scale(${1 + near * .25})`;
+      });
+    }
+
+    /* тёплый свет, идущий за курсором */
+    spot.style.background =
+      `radial-gradient(circle 32vmax at ${sx}px ${sy}px, rgba(255,236,215,.55), rgba(255,236,215,0) 70%)`;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#fffdf4";
+    for (const o of dust) { o.y -= o.v * dt * .4; if (o.y < -5) { o.y = H + 5; o.x = rnd(0, W); }
+      ctx.globalAlpha = o.a; ctx.beginPath(); ctx.arc(o.x % W, o.y, o.r, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#f4f2ea";
+    for (const f of fea) { f.y += f.v * dt; f.r += .01 * dt; if (f.y > H + 20) { f.y = -20; f.x = rnd(0, W); }
+      ctx.globalAlpha = .7; ctx.save();
+      ctx.translate((f.x + Math.sin(now / 900 + f.ph) * 30) % W, f.y); ctx.rotate(f.r + Math.sin(now / 700 + f.ph) * .6);
+      ctx.beginPath(); ctx.ellipse(0, 0, f.s, f.s * .28, 0, 0, 7); ctx.fill(); ctx.restore(); }
+    ctx.fillStyle = "#7a0a0e";
+    for (const f of red) { f.x += f.vx * dt; f.y += f.vy * dt;
+      if (f.y > H || f.x < -10 || f.x > W + 10) { f.x = rnd(0, W); f.y = rnd(-20, H * .5); }
+      ctx.globalAlpha = f.a; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.s, f.s * .5, f.vx, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
