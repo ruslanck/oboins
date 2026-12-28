@@ -1,5 +1,9 @@
 wallpaper(85, (c,w,h,settings,mouse) => {
   const rand=randomSequence(678), sea=Math.round(h*.695), u=Math.min(w,h)/900;
+  const alpine=backdrop(w,h);
+  const reflection=layer(w,h,()=>{}), mirror=reflection.getContext("2d");
+  // Trace the mountain ridge in the panorama so the curtains stay behind it.
+  const contour=[[0,279],[119,236],[169,225],[242,206],[318,275],[365,250],[491,372],[537,382],[610,369],[721,434],[749,466],[836,446],[944,494],[1108,455],[1204,434],[1270,401],[1310,444],[1360,403],[1396,340],[1450,375],[1559,296],[1632,335],[1693,254],[1745,273],[1803,225],[1914,311]];
   const stars=Array.from({length:970},()=>[rand()*w,rand()*sea,rand()**5*1.6+.45]);
   const sky=layer(w,h,g=>{
     g.fillStyle=gradient(g.createLinearGradient(0,0,0,sea),["#04091d","#102044","#15566a","#90bbba"]);
@@ -78,7 +82,15 @@ wallpaper(85, (c,w,h,settings,mouse) => {
       shooting=shooting.slice(-12);
     },
     draw(t,dt) {
-      c.drawImage(sky,0,0);
+      const photo=settings.photo&&alpine.ready;
+      const water=photo?Math.round(alpine.y+alpine.height*590/822):sea;
+      c.drawImage(photo?alpine.buffer:sky,0,0);
+      c.save();
+      if(photo){
+        c.beginPath();c.moveTo(0,0);
+        for(const [x,y] of contour)c.lineTo(alpine.x+x*alpine.width/1914,alpine.y+y*alpine.height/822);
+        c.lineTo(w,0);c.closePath();c.clip();
+      }
       px+=((mouse.active?mouse.x/w:.5)-px)*dt*3;
       py+=((mouse.active?mouse.y/h:.4)-py)*dt*3;
       c.globalCompositeOperation="lighter";
@@ -87,7 +99,7 @@ wallpaper(85, (c,w,h,settings,mouse) => {
         for(let x=0;x<w;x+=dx){
           const z=x/w, a=z*9+t*.21+j*1.64;
           const bend=Math.exp(-((z-px)**2)*22)*(py-.4)*.35;
-          const bottom=.35+.095*j+.095*Math.sin(a)+.045*Math.sin(a*2.35-t*.44)+bend;
+          const bottom=(photo?.24:.35)+.083*j+.095*Math.sin(a)+.045*Math.sin(a*2.35-t*.44)+bend;
           const size=h*(.39+.08*Math.cos(a*1.7)+.014*Math.sin(a*24));
           const grain=.85+.08*Math.sin(z*349)+.07*Math.sin(z*807+t);
           c.globalAlpha=settings.amount*.0065*grain*(.62+.38*Math.cos(a*.74+t*.39));
@@ -107,18 +119,22 @@ wallpaper(85, (c,w,h,settings,mouse) => {
         c.strokeStyle=gradient(c.createLinearGradient(x,y,x-dx*.48,y-dy*.48),["#fff","#8effff00"]);
         c.lineWidth=2*u;c.stroke();glow(c,x,y,17*u,"#b8ffff");
       }
-      c.globalAlpha=1;c.globalCompositeOperation="source-over";c.drawImage(forest,0,0);
+      c.restore();
+      if(!photo)c.drawImage(forest,0,0);
+      mirror.drawImage(c.canvas,0,0);
       // Reflect thin strips of the rendered sky in perspective.
-      for(let y=sea;y<h;y+=2) {
-        const d=(y-sea)/(h-sea);
+      for(let y=water;y<h;y+=2) {
+        const d=(y-water)/(h-water);
         const shift=(Math.sin(y*.47+t*2)+Math.cos(y*2.21+t*1.4))*u*(2+10*d);
-        const src=Math.max(0,Math.floor(sea-3-d*(sea-5)+Math.sin(y*63+t*2)*d*10*u));
-        c.drawImage(c.canvas,0,src,w,1,shift-30*u,y,w+60*u,2);
+        const src=Math.max(0,Math.floor(water-3-d*water*(photo?.68:.99)+Math.sin(y*63+t*2)*d*5*u));
+        c.globalAlpha=photo?.47:1;
+        c.drawImage(reflection,0,src,w,1,shift-22*u,y,w+44*u,2);
       }
-      c.fillStyle=gradient(c.createLinearGradient(0,sea,0,h),["#03132235","#03112a77","#010617cf"]);
-      c.fillRect(0,sea,w,h-sea);
+      c.globalAlpha=photo?.42:1;
+      c.fillStyle=gradient(c.createLinearGradient(0,water,0,h),["#03132235","#03112a77","#010617cf"]);
+      c.fillRect(0,water,w,h-water);
       for(let i=0;i<180;i++){
-        const y=sea+(h-sea)*((i*.3279)%1);
+        const y=water+(h-water)*((i*.3279)%1);
         c.fillStyle="#a5eefb24";c.fillRect((i*139.1+Math.sin(i+t)*7*u)%w,y,(i%29)*u,u);
       }
     }

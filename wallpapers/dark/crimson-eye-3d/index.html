@@ -43,7 +43,8 @@ const eyeMat=new THREE.ShaderMaterial({
     float rd=th/ri,a=ph+uT*.05;
     vec2 q=vec2(cos(a),sin(a));
     float s=n3(vec3(q*5.,th*14.))*.55+n3(vec3(q*13.+7.,th*5.))*.45;
-    lum=.3+.5*s+.16*smoothstep(.1,0.,abs(rd-.42));
+    float fibers=n3(vec3(q*46.,th*7.+s))*0.6+n3(vec3(q*103.,th*14.))*0.4;
+    lum=.14+.46*s+.38*fibers+.23*(1.-smoothstep(.0,.08,abs(rd-.46-.04*fibers)));
     lum*=mix(1.,.28,smoothstep(.76,1.,rd));
     float pr=.2*uP;
     lum*=smoothstep(pr,pr*1.6,th);
@@ -58,7 +59,10 @@ const eyeMat=new THREE.ShaderMaterial({
     lum*=.3+.85*diff;
     lum*=mix(.45,1.,N.z);
    }
-   lum=mix(lum,1.,smoothstep(.45,.85,spec));
+   float fresnel=pow(1.-clamp(N.z,0.,1.),3.);
+   float softbox=pow(max(0.,dot(N,normalize(vec3(.32,.18,.91)))),230.);
+   lum+=.24*fresnel+.55*softbox+.14*pow(spec,.12);
+   lum=mix(lum,1.,smoothstep(.2,.8,spec));
    gl_FragColor=vec4(vec3(clamp(lum,0.,1.)),1.);}`
 });
 const geo=new THREE.SphereGeometry(1,128,96);geo.rotateX(Math.PI/2);
@@ -85,7 +89,9 @@ const asciiMat=new THREE.ShaderMaterial({
    vec3 col=mix(c3,c2,smoothstep(.08,.3,lum));col=mix(col,c1,smoothstep(.35,.62,lum));col=mix(col,c0,smoothstep(.72,.95,lum));
    vec2 q=(vU-.5)*vec2(uR.x/uR.y,1.);
    vec3 o=vec3(.012,.004,.012)+vec3(.12,.012,.04)*exp(-dot(q,q)*4.5)+vec3(.5,.03,.12)*lum*.09;
-   o+=col*m*(.6+.7*lum);
+   float surface=texture2D(tS,vU).r;
+   o+=col*(m*(.5+.72*lum)+surface*.27);
+   o+=vec3(.39,.28,.21)*smoothstep(.88,1.,surface);
    o*=1.-.13*step(2.,mod(gl_FragCoord.y,3.));
    o*=1.-.85*smoothstep(.35,.95,length(q));
    gl_FragColor=vec4(o,1.);}`
@@ -95,7 +101,7 @@ quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),asciiMat));
 function resize(){
  const W=innerWidth,H=innerHeight,CH=Math.max(7,H/110),CW=CH*.6;
  const cols=Math.ceil(W/CW),rows=Math.ceil(H/CH);
- renderer.setSize(W,H);rt.setSize(cols*2,rows*2);
+ renderer.setSize(W,H);rt.setSize(cols*4,rows*4);
  asciiMat.uniforms.uG.value.set(cols,rows);asciiMat.uniforms.uR.value.set(W,H);
  camera.aspect=W/H;camera.updateProjectionMatrix();
  const s=Math.min(1,W/H*1.15);camera.position.z=5.8/Math.max(s,.55);
@@ -116,7 +122,10 @@ function frame(now){
  if(flipStart>=0){const p=(T-flipStart)/2.4;if(p>=1){flipStart=-1;flipAng=0;flipAt=T+7+Math.random()*5;}else flipAng=ease(p)*Math.PI*2;}
  const k=1-Math.exp(-dt/140);gx+=(tx-gx)*k;gy+=(ty-gy)*k;speed*=Math.exp(-dt/220);
  eye.rotation.set(gy*.5,gx*.75+flipAng,Math.sin(T*.5)*.25+T*.12,'YXZ');
- eyeMat.uniforms.uT.value=T;eyeMat.uniforms.uP.value=1+.1*Math.sin(T*1.7)+Math.min(speed,1.3)*.45;
+ eyeMat.uniforms.uT.value=T;
+ const near=Math.exp(-4*(gx*gx+gy*gy));
+ const desired=1.08+.07*Math.sin(T*1.7)+Math.min(speed,1.3)*.36-.28*near;
+ eyeMat.uniforms.uP.value+=(desired-eyeMat.uniforms.uP.value)*(1-Math.exp(-dt/180));
  ring1.rotation.set(T*.35,T*.22,.6);ring2.rotation.set(1.1,-T*.45,T*.18);
  const sc=1+.015*Math.sin(T*1.1);eye.scale.setScalar(sc);
  renderer.setRenderTarget(rt);renderer.render(scene,camera);

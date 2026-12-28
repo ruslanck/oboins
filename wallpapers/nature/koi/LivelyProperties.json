@@ -27,5 +27,10 @@
     "type": "checkbox",
     "text": "Реагировать на мышь",
     "value": true
+  },
+  "photo": {
+    "type": "checkbox",
+    "text": "Реалистичный пейзаж",
+    "value": true
   }
 }

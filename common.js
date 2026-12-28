@@ -2,7 +2,7 @@
 function wallpaper(defaultAmount, create) {
   const canvas = document.querySelector("canvas");
   const ctx = canvas.getContext("2d", {alpha:false});
-  const options = {speed:100, amount:defaultAmount, fps:30, mouse:true};
+  const options = {speed:100, amount:defaultAmount, fps:30, mouse:true, photo:true, shake:65, cracks:true};
   const pointer = {x:0, y:0, active:false};
   let scene, paused = false, previous = 0, time = 0, next = 0, frame;
   function resize() {
@@ -37,10 +37,12 @@ function wallpaper(defaultAmount, create) {
     playback();
   };
   window.livelyPropertyListener = (name, value) => {
-    if (name === "mouse") {
+    if (name === "photo" || name === "cracks") {
+      options[name] = value === true || value === 1 || value === "true";
+    } else if (name === "mouse") {
       options.mouse = value === true || value === 1 || value === "true";
       if (!options.mouse) pointer.active = false;
-    } else if (["speed", "amount", "fps"].includes(name) && Number.isFinite(+value)) {
+    } else if (["speed", "amount", "fps", "shake"].includes(name) && Number.isFinite(+value)) {
       options[name] = +value;
     }
   };
@@ -94,4 +96,22 @@ function randomSequence(seed) {
     seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+}
+
+// Landscape artwork is loaded from the project directory, even when offline.
+function backdrop(w,h,anchor=.5) {
+  const img = document.getElementById("backdrop");
+  const buffer = document.createElement("canvas");
+  buffer.width=w; buffer.height=h;
+  const place={buffer,ready:false};
+  const paint=()=>{
+    const k=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+    const width=img.naturalWidth*k, height=img.naturalHeight*k;
+    const x=(w-width)*anchor, y=(h-height)/2;
+    buffer.getContext("2d").drawImage(img,x,y,width,height);
+    Object.assign(place,{x,y,width,height,ready:true});
+  };
+  if(img.complete && img.naturalWidth)paint();
+  else img.addEventListener("load",paint,{once:true});
+  return place;
 }

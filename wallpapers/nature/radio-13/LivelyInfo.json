@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.0.0",
+  "Title": "Гравити Фолз · Радиостанция 13",
+  "Desc": "Веди фонариком по лесу, чтобы найти три тайных знака. Щелчок открывает портал на поляне. Повторный щелчок закрывает его.",
+  "Author": "ruslanck",
+  "License": "",
+  "Contact": "https://github.com/ruslanck/oboins",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "--pause-event true",
+  "IsAbsolutePath": false,
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": null
+}

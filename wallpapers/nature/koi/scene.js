@@ -1,5 +1,6 @@
 wallpaper(7, (c, w, h, settings, mouse) => {
   const rand = randomSequence(91), tau = Math.PI*2, u = Math.min(w,h)/850;
+  const pond=backdrop(w,h);
   const bed = layer(w,h,g => {
     g.fillStyle = gradient(g.createLinearGradient(0,0,w,h),["#0c4045","#0a2737","#031420"]);
     g.fillRect(0,0,w,h);
@@ -66,7 +67,8 @@ wallpaper(7, (c, w, h, settings, mouse) => {
     const bend = x => Math.sin(f.phase-x*.03)*x*x*.0013;
     const gold=f.id%4===1, dark=f.id%5===3;
     const paint=gold?"#ffad24":"#f6441e", fin=gold?"#ffcd72b0":"#fff7ddae";
-    oval(c,-66,15,85,19,"#00162660");
+    c.save();c.translate(-61,21);c.scale(1,.35);
+    glow(c,0,0,111,"#000d11bb");c.restore();
     for(const s of [-1,1]){
       c.save();c.translate(-131,bend(131));c.rotate((bend(115)-bend(131))/26);
       c.beginPath();c.moveTo(3,0);
@@ -99,9 +101,11 @@ wallpaper(7, (c, w, h, settings, mouse) => {
     });
     for(let i=0;i<170;i++){
       const x=26+(i%17)*5+(i%2)*2.5;
-      oval(c,-x,bend(x)+Math.floor(i/17)*4-18,2,1.8,"#ffffff24");
+      const y=bend(x)+Math.floor(i/17)*4-18;
+      c.beginPath();c.arc(-x,y,2.65,1.94,4.35);c.strokeStyle="#39281847";c.lineWidth=.49;c.stroke();
+      c.beginPath();c.arc(-x,y-.55,2.15,2.4,4.15);c.strokeStyle="#ffe9d489";c.stroke();
     }
-    c.fillStyle=gradient(c.createLinearGradient(0,-19,0,19),["#00182d66","#fff8d945","#ffffff00","#00172f73"]);
+    c.fillStyle=gradient(c.createLinearGradient(0,-19,0,19),["#00182dbc","#ffdba936","#fff7de50","#ffeab009","#00172fb7"]);
     c.fillRect(-145,-50,150,100);c.restore();
     for(const s of [1,-1]){
       oval(c,-13,s*12,3,2.4,"#121d26");
@@ -110,7 +114,13 @@ wallpaper(7, (c, w, h, settings, mouse) => {
       c.lineWidth=.8;c.strokeStyle=fin;c.stroke();
     }
     c.beginPath();c.moveTo(-39,bend(39));c.quadraticCurveTo(-65,bend(66)-6,-99,bend(99));
-    c.lineWidth=3;c.strokeStyle="#fff5caaa";c.stroke();c.restore();
+    c.lineWidth=2;c.strokeStyle="#fff5caaa";c.stroke();
+    for(let i=0;i<15;i++){
+      const x=42+i*3.5;
+      c.beginPath();c.moveTo(-x,bend(x));c.lineTo(-x-6,bend(x)-4*Math.sin(i/15*Math.PI));
+      c.strokeStyle="#fff2db80";c.lineWidth=.7;c.stroke();
+    }
+    c.restore();
   }
 
   let food=[], rings=[], lastX=-1e4,lastY=0;
@@ -128,9 +138,11 @@ wallpaper(7, (c, w, h, settings, mouse) => {
       food=food.slice(-35);
     },
     draw(t,dt) {
-      c.drawImage(bed,0,0);
+      const realistic=settings.photo&&pond.ready;
+      c.drawImage(realistic?pond.buffer:bed,0,0);
       const school=fish.slice(0,settings.amount);
-      for(const f of school) {
+      const swim=school.slice().sort((a,b)=>a.scale-b.scale);
+      for(const f of swim) {
         let tx=w*(.5+.32*Math.sin(.18*t+f.id*2.4)),ty=h*(.5+.32*Math.cos(.26*t+f.id*3));
         if(food.length){
           const p=food[f.id%food.length]; tx=p.x;ty=p.y;
@@ -147,21 +159,34 @@ wallpaper(7, (c, w, h, settings, mouse) => {
         const v=f.pace*f.scale*(food.length?2.45:1);
         f.phase+=dt*(food.length?8:4);
         f.x+=Math.cos(f.a)*v*dt;f.y+=Math.sin(f.a)*v*dt;
+        c.globalAlpha=realistic?.62+.30*f.scale/u:1;
         carp(f);
+        c.globalAlpha=1;
       }
       food=food.filter(p=>(p.life-=dt)>0);
       for(const p of food) oval(c,p.x,p.y,u*3,u*3,"#ffc768");
       rings=rings.filter(r=>(r.t+=dt)<1.9);
       for(const r of rings){
-        c.globalAlpha=.48*(1-r.t/1.9);
+        c.globalAlpha=.5*(1-r.t/1.9);
         for(const k of [1,.82]){
           c.beginPath();c.arc(r.x,r.y,Math.sqrt(r.t)*95*r.size*u*k,0,tau);
-          c.strokeStyle="#bffbff";c.lineWidth=1.5*u;c.stroke();
+          c.strokeStyle="#001920a8";c.lineWidth=4*u;c.stroke();
+          c.strokeStyle="#bffbff";c.lineWidth=1.3*u;c.stroke();
         }
       }
       c.globalAlpha=1;
-      c.drawImage(leaves,0,0);
-      for(let i=0;i<52;i++){
+      if(!realistic)c.drawImage(leaves,0,0);
+      else {
+        // Thin moving bands of sunlight cross the scales below the surface.
+        c.save();c.globalCompositeOperation="screen";
+        for(let i=0;i<14;i++){
+          const x=w*(.5+.43*Math.sin(i*7.42+t*.034)),y=h*(.5+.44*Math.cos(i*3.47+t*.061));
+          c.save();c.translate(x,y);c.rotate(-.64+.07*Math.sin(i+t));c.scale(1,.32);
+          glow(c,0,0,u*172,"#87ddc90e");c.restore();
+        }
+        c.restore();
+      }
+      for(let i=0;i<(realistic?14:52);i++){
         const a=t*.3+i*8.46;
         const x=(i*.618*w+t*7*u)%w, y=(i*.357*h+t*4*u)%h;
         oval(c,x+Math.sin(a)*18*u,y,u*6,u*2.8,"#ffc6c6bd",a);

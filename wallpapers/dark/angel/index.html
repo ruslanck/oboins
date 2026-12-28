@@ -75,6 +75,8 @@
   const t0 = performance.now(); let last = t0;
   const ease = t => 1 - Math.pow(1 - t, 3);
   const art = $("art"), spot = $("spot"), flash = $("flash"), eyes = [...document.querySelectorAll(".eye")];
+  let gust = 0;
+  addEventListener("pointerdown",e=>{mv(e);gust=1;});
   let nextBlink = t0 + 6500, blinkEnd = 0;
 
   function frame(now) {
@@ -82,6 +84,7 @@
     const p = clamp((now - t0) / DESCENT_MS, 0, 1), v = 1 - ease(p);
 
     sx += (mx - sx) * .06 * dt; sy += (my - sy) * .06 * dt;
+    gust *= Math.exp(-dt*.035);
     const nx = sx / innerWidth - .5, ny = sy / innerHeight - .5;
     const ry = nx * 9 * TILT, rx = -ny * 6 * TILT, px = -nx * 2.2 * TILT, py = -ny * 1.6 * TILT;
 
@@ -116,15 +119,25 @@
     for (const o of dust) { o.y -= o.v * dt * .4; if (o.y < -5) { o.y = H + 5; o.x = rnd(0, W); }
       ctx.globalAlpha = o.a; ctx.beginPath(); ctx.arc(o.x % W, o.y, o.r, 0, 7); ctx.fill(); }
     ctx.fillStyle = "#f4f2ea";
-    for (const f of fea) { f.y += f.v * dt; f.r += .01 * dt; if (f.y > H + 20) { f.y = -20; f.x = rnd(0, W); }
+    for (const f of fea) { f.y += (f.v-2*gust)*dt;
+      f.x += gust*dt*4*Math.sign(f.x-mx);f.r += (.01+.14*gust)*dt; if (f.y > H + 20) { f.y = -20; f.x = rnd(0, W); }
       ctx.globalAlpha = .7; ctx.save();
       ctx.translate((f.x + Math.sin(now / 900 + f.ph) * 30) % W, f.y); ctx.rotate(f.r + Math.sin(now / 700 + f.ph) * .6);
-      ctx.beginPath(); ctx.ellipse(0, 0, f.s, f.s * .28, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      ctx.scale(f.s*1.6,f.s*(.55+.45*Math.sin(f.ph+now/460)));
+      ctx.beginPath();ctx.moveTo(-1,0);ctx.quadraticCurveTo(-.25,-1,1,0);
+      ctx.quadraticCurveTo(.12,.59,-1,0);ctx.fill();
+      ctx.strokeStyle="#c2afa3";ctx.lineWidth=.07;
+      ctx.beginPath();ctx.moveTo(-1.25,0);ctx.quadraticCurveTo(0,-.17,.92,0);ctx.stroke();
+      ctx.restore(); }
     ctx.fillStyle = "#7a0a0e";
     for (const f of red) { f.x += f.vx * dt; f.y += f.vy * dt;
       if (f.y > H || f.x < -10 || f.x > W + 10) { f.x = rnd(0, W); f.y = rnd(-20, H * .5); }
       ctx.globalAlpha = f.a; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.s, f.s * .5, f.vx, 0, 7); ctx.fill(); }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation="screen";
+    const halo=ctx.createRadialGradient(sx,sy,0,sx,sy,H*(.24+gust*.45));
+    halo.addColorStop(0,"rgba(255,205,158,"+(.08+gust*.37)+")");halo.addColorStop(1,"rgba(255,132,88,0)");
+    ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over";
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

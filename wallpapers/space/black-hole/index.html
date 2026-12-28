@@ -168,7 +168,7 @@ vec4 disk(vec3 p, vec3 dir) {
   float n = streaks(r, a, f1 * T) * w1 + streaks(r + 3.7, a, f2 * T) * (1.0 - w1);
 
   float x = (r - R_IN) / (R_OUT - R_IN);
-  float edge = smoothstep(0.0, 0.05, x) * smoothstep(1.0, 0.55, x);
+  float edge = smoothstep(0.0, 0.05, x) * (1.0-smoothstep(0.55, 1.0, x));
   float tex = smoothstep(0.28, 0.75, n);
   float rings = 0.8 + 0.2 * sin(r * 5.0 + n * 6.0);
 
@@ -180,7 +180,17 @@ vec4 disk(vec3 p, vec3 dir) {
 
   // сторона, летящая на нас, ярче (эффект Доплера)
   vec3 vel = normalize(vec3(-p.z, 0.0, p.x));
-  float dop = pow(1.0 + 0.38 * dot(vel, -normalize(dir)), 3.0);
+  // Circular-orbit speed falls with radius. Combine beaming and gravitational redshift.
+  float beta = min(0.58, sqrt(0.5 / (r - 1.0)));
+  float spectral = sqrt((1.0 - beta*beta) * (1.0 - 1.0/r))
+                 / max(0.28, 1.0 - beta * dot(vel, -normalize(dir)));
+  float dop = pow(spectral, 3.0) * 1.32;
+  col *= mix(vec3(1.14, 0.79, 0.55), vec3(0.73, 0.92, 1.24),
+             smoothstep(0.45, 1.4, spectral));
+  // Hot filaments shear at different angular speeds.
+  float phase = a - uTime * 2.4 * pow(R_IN/r, 1.5);
+  float filament = noise(vec3(cos(phase)*5.0, sin(phase)*5.0, r*32.0+n*2.5));
+  rings *= 0.70 + 0.65 * filament;
 
   float bright = (0.35 + 1.8 * tex * tex) * rings * (0.35 + 2.2 * pow(1.0 - x, 2.5));
   bright += pow(smoothstep(0.55, 0.82, n), 3.0) * 2.2 * (1.0 - x);
@@ -258,6 +268,8 @@ void main() {
   // мягкое свечение и фотонное кольцо
   vec3 glow = hsv(uHue + 0.02, 0.7, 1.0);
   float outside = smoothstep(2.5, 2.75, b);
+  float rim = (b-2.606)/0.026;
+  col += vec3(1.0,.83,.63) * exp(-rim*rim) * .64;
   col += glow * outside * (0.16 * exp(-(b - 2.6) * 0.55) + 0.55 * exp(-pow((b - 2.68) * 9.0, 2.0)))
          * (1.0 + uBoost);
 

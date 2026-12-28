@@ -1,7 +1,7 @@
 {
   "AppVersion": "2.0.0.0",
   "Title": "Crimson Eye",
-  "Desc": "Алый глаз следит за курсором.",
+  "Desc": "Глаз следит за курсором и моргает по щелчку.",
   "Author": "ruslanck",
   "License": "",
   "Contact": "https://github.com/ruslanck/oboins",

@@ -36,6 +36,14 @@ wallpaper(1200,(c,w,h,settings,mouse)=>{
       s:.24+random()**4*1.35,color:Math.floor(random()*5),
       dx:0,dy:0,vx:0,vy:0,x:0,y:0};
   });
+  // Foreground dust lanes absorb light on the near side of the galaxy.
+  const gas=layer(side,side,g=>{
+    g.translate(side/2,side/2);g.scale(u,u);
+    for(let i=0;i<1350;i++){
+      const radius=random()*545,a=(i%3)*tau/3+5.4*Math.sqrt(radius/565)+.48+(random()-.5)*.43;
+      glow(g,Math.cos(a)*radius,Math.sin(a)*radius,8+random()*32,"#03000d46");
+    }
+  });
   let centerX=w/2,centerY=h/2, waves=[];
   return {
     click(x,y){
@@ -59,6 +67,9 @@ wallpaper(1200,(c,w,h,settings,mouse)=>{
       glow(c,centerX,centerY,146*u,"#f46b7c8e");
       glow(c,centerX,centerY,67*u,"#ffc24cbf");
       glow(c,centerX,centerY,24*u,"#fff6bb");
+      c.save();c.globalCompositeOperation="source-over";c.translate(centerX,centerY);
+      c.rotate(tilt);c.scale(1.34,.66);c.rotate(spin);c.globalAlpha=.72;
+      c.drawImage(gas,-side/2,-side/2);c.restore();
       for(let i=0;i<settings.amount;i++){
         const s=stars[i],a=s.a+spin+.14*Math.sin(t*.8+s.r*.009);
         const x=Math.cos(a)*s.r*u*1.34,y=Math.sin(a)*s.r*u*.66;
@@ -73,7 +84,12 @@ wallpaper(1200,(c,w,h,settings,mouse)=>{
         s.vx=decay*(s.vx*cs-(4*s.vx+52*ox)*sn/6);
         s.vy=decay*(s.vy*cs-(4*s.vy+52*oy)*sn/6);
         s.x=bx+s.dx;s.y=by+s.dy;
-        const size=u*s.s*(10+2*Math.sin(i+t*2));
+        const depth=.92+.35*Math.sin(a);
+        const size=u*s.s*depth*(10+2*Math.sin(i+t*2));
+        if(i%53===0){
+          c.fillStyle="#badfff6a";c.fillRect(s.x-size*.92,s.y-u*.36,size*1.84,.72*u);
+          c.fillRect(s.x-u*.36,s.y-size*.92,.72*u,size*1.84);
+        }
         c.drawImage(sprites[s.color],s.x-size,s.y-size,size*2,size*2);
       }
       waves=waves.filter(v=>(v.age+=dt)<1.6);

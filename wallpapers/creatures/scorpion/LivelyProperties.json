@@ -1,0 +1,44 @@
+{
+  "amount": {
+    "type": "slider",
+    "text": "Осколки и искры",
+    "value": 100,
+    "min": 0,
+    "max": 200,
+    "step": 5
+  },
+  "speed": {
+    "type": "slider",
+    "text": "Скорость, %",
+    "value": 100,
+    "min": 25,
+    "max": 200,
+    "step": 5
+  },
+  "fps": {
+    "type": "slider",
+    "text": "Ограничение кадров/с",
+    "value": 30,
+    "min": 15,
+    "max": 60,
+    "step": 5
+  },
+  "mouse": {
+    "type": "checkbox",
+    "text": "Реагировать на мышь",
+    "value": true
+  },
+  "shake": {
+    "type": "slider",
+    "text": "Тряска экрана, %",
+    "value": 65,
+    "min": 0,
+    "max": 100,
+    "step": 5
+  },
+  "cracks": {
+    "type": "checkbox",
+    "text": "Трещины на камне",
+    "value": true
+  }
+}
