@@ -12,7 +12,7 @@
   #art { position:absolute; left:50%; top:50%; will-change:transform,filter; transform-style:preserve-3d; }
   #art img { display:block; }
   .scene #art img { width:100vw; height:100vh; object-fit:cover; }
-  .cutout #art img { height:96vh; width:auto; filter:drop-shadow(0 0 30px rgba(120,0,0,.35)); }
+  .cutout #art img { height:min(96vh,65vw); width:auto; filter:drop-shadow(0 0 30px rgba(120,0,0,.35)); }
   #spot, #flash, #vig, #grain, canvas { position:fixed; inset:0; pointer-events:none; width:100%; height:100%; }
   #spot { mix-blend-mode:soft-light; opacity:.7; }
   #flash { background:#fff; }
@@ -29,7 +29,7 @@
   .wrap { position:relative; }
   #eyes { position:absolute; inset:0; display:none; pointer-events:none; }
   .cutout #eyes { display:block; }
-  .eye { position:absolute; width:1.9%; aspect-ratio:2.7/1; transform:translate(-50%,-50%); opacity:0;
+  .eye { position:absolute; width:1.18%; aspect-ratio:2.7/1; transform:translate(-50%,-50%); opacity:0;
     border-radius:50%; background:radial-gradient(ellipse at center, #fff 0%, #ffd9d2 16%, #ff2626 46%, rgba(150,0,0,0) 74%);
     filter:drop-shadow(0 0 6px #ff1c1c) drop-shadow(0 0 16px rgba(255,0,0,.75)); }
   #msg { position:fixed; inset:0; display:none; align-items:center; justify-content:center; color:#2a1a1a;
@@ -37,7 +37,7 @@
 </style>
 </head>
 <body class="scene">
-<div id="shaft"></div><div id="stage"><div id="art"><div class="wrap"><img id="img" alt=""><div id="eyes"><div class="eye" style="left:48.86%;top:18.41%"></div><div class="eye" style="left:51.14%;top:18.41%"></div></div></div></div></div><div id="floor"></div>
+<div id="shaft"></div><div id="stage"><div id="art"><div class="wrap"><img id="img" alt=""><div id="eyes"><div class="eye" style="left:49.18%;top:13.65%"></div><div class="eye" style="left:51.02%;top:13.65%"></div></div></div></div></div><div id="floor"></div>
 <div id="spot"></div><canvas id="fx"></canvas><div id="vig"></div><div id="grain"></div><div id="flash"></div>
 <div id="msg">Положи рядом с index.html картинку <b>angel.png</b> (или angel.webp / angel.jpg)</div>
 
@@ -95,7 +95,7 @@
 
     /* глаза: загораются после приземления и смотрят на курсор */
     if (MODE === "cutout") {
-      const r = img.getBoundingClientRect(), ex = r.left + r.width * .5, ey = r.top + r.height * .1841;
+      const r = img.getBoundingClientRect(), ex = r.left + r.width * .5, ey = r.top + r.height * .1365;
       const dx = mx - ex, dy = my - ey, d = Math.hypot(dx, dy) || 1, near = clamp(1 - d / (innerWidth * .6), 0, 1);
       const ox = dx / d * Math.min(1, d / 260) * r.width * .0042, oy = dy / d * Math.min(1, d / 260) * r.width * .0016;
       if (now > nextBlink) { blinkEnd = now + 170; nextBlink = now + rnd(3500, 8000); }

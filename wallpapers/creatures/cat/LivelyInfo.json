@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.0.0",
+  "Title": "Котик",
+  "Desc": "Лапки реагируют на мышь и клавиатуру.",
+  "Author": "ruslanck",
+  "License": "",
+  "Contact": "https://github.com/ruslanck/oboins",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "",
+  "IsAbsolutePath": false,
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": null
+}

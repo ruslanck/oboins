@@ -1,0 +1,31 @@
+{
+  "amount": {
+    "type": "slider",
+    "text": "Количество звёзд",
+    "value": 1200,
+    "min": 300,
+    "max": 2400,
+    "step": 100
+  },
+  "speed": {
+    "type": "slider",
+    "text": "Скорость, %",
+    "value": 100,
+    "min": 25,
+    "max": 200,
+    "step": 5
+  },
+  "fps": {
+    "type": "slider",
+    "text": "Ограничение кадров/с",
+    "value": 30,
+    "min": 15,
+    "max": 60,
+    "step": 5
+  },
+  "mouse": {
+    "type": "checkbox",
+    "text": "Реагировать на мышь",
+    "value": true
+  }
+}
