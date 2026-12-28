@@ -2,7 +2,7 @@
 function wallpaper(defaultAmount, create) {
   const canvas = document.querySelector("canvas");
   const ctx = canvas.getContext("2d", {alpha:false});
-  const options = {speed:100, amount:defaultAmount, fps:30, mouse:true, photo:true, shake:65, cracks:true};
+  const options = {speed:100, amount:defaultAmount, fps:30, mouse:true, photo:true, shake:65, cracks:true, wind:80, snow:true, fastDay:false};
   const pointer = {x:0, y:0, active:false};
   let scene, paused = false, previous = 0, time = 0, next = 0, frame;
   function resize() {
@@ -37,12 +37,12 @@ function wallpaper(defaultAmount, create) {
     playback();
   };
   window.livelyPropertyListener = (name, value) => {
-    if (name === "photo" || name === "cracks") {
+    if (["photo","cracks","snow","fastDay"].includes(name)) {
       options[name] = value === true || value === 1 || value === "true";
     } else if (name === "mouse") {
       options.mouse = value === true || value === 1 || value === "true";
       if (!options.mouse) pointer.active = false;
-    } else if (["speed", "amount", "fps", "shake"].includes(name) && Number.isFinite(+value)) {
+    } else if (["speed", "amount", "fps", "shake", "wind"].includes(name) && Number.isFinite(+value)) {
       options[name] = +value;
     }
   };

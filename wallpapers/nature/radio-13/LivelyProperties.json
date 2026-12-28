@@ -27,5 +27,23 @@
     "type": "checkbox",
     "text": "Реагировать на мышь",
     "value": true
+  },
+  "wind": {
+    "type": "slider",
+    "text": "Сила ветра",
+    "min": 0,
+    "max": 150,
+    "value": 80,
+    "step": 5
+  },
+  "snow": {
+    "type": "checkbox",
+    "text": "Редкие снегопады",
+    "value": true
+  },
+  "fastDay": {
+    "type": "checkbox",
+    "text": "Ускорить сутки до двух минут",
+    "value": false
   }
 }
