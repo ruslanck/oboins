@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.0.0",
+  "Title": "Маяк на краю света",
+  "Desc": "Направляй луч маяка мышью. Щёлкни по воде, чтобы поднять светящуюся волну, по небу — чтобы вызвать метеор и сияние, а по башне — чтобы подать сигнал.",
+  "Author": "ruslanck",
+  "License": "",
+  "Contact": "https://github.com/ruslanck/oboins",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "--pause-event true",
+  "IsAbsolutePath": false,
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": "preview.gif"
+}

@@ -4,7 +4,8 @@ forest.decode().then(() => wallpaper(65, (c,w,h,settings,mouse)=>{
   const random=randomSequence(1313), tau=2*Math.PI;
   const scale=Math.max(w/forest.width,h/forest.height);
   const x0=Math.min(0,Math.max(w-forest.width*scale,w*.68-1260*scale));
-  const y0=(h-forest.height*scale)*.46;
+  // Keep the entire dish visible on ultrawide desktops.
+  const y0=Math.max(-7*scale,(h-forest.height*scale)*.46);
   const base=layer(w,h,g=>g.drawImage(forest,x0,y0,forest.width*scale,forest.height*scale));
   const air=weather(c,settings,random);
   const sparks=Array.from({length:170},()=>({
@@ -22,7 +23,7 @@ forest.decode().then(() => wallpaper(65, (c,w,h,settings,mouse)=>{
     [1511,503,"M-15 -18L-5 -7L9 -21L5 -3L19 6L1 7L-8 22L-10 5L-26 -1L-12 -4ZM14 -17L29 -28M21 -8L32 -13"],
     [1561,574,"M-17 10H17L12 -8Q0 -29 -12 -8ZM-3 10V17H3V10M-22 0H-30M22 0H30M0 -22V-30"]
   ].map(([x,y,d])=>({x,y,path:new Path2D(d)}));
-  let lightX=900, lightY=440, power=0, open=false, aperture=0;
+  let lightX=900, lightY=440, power=0, open=false, aperture=0, clock=0;
   function portal(t) {
     c.save();c.translate(1260,485);
     const r=93*aperture, phase=t*1.6;
@@ -56,11 +57,17 @@ forest.decode().then(() => wallpaper(65, (c,w,h,settings,mouse)=>{
     c.restore();
   }
   return {
-    click(){open=!open;},
+    click(x,y){
+      const px=(x-x0)/scale,py=(y-y0)/scale;
+      if(Math.hypot(px-841,py-645)<66)air.snowBurst(clock);
+      else if(Math.hypot(px-500,py-112)<137)air.transmit(clock);
+      else open=!open;
+    },
     draw(t,dt) {
       c.drawImage(base,0,0);
       c.translate(x0,y0);c.scale(scale,scale);
-      const {wind,day,drift}=air.background(t,dt);
+      clock=t;
+      const {wind,day,drift,signalAge}=air.background(t,dt);
       c.globalCompositeOperation="screen";
       const flicker=.84+Math.sin(7*t)*.08+Math.sin(17*t)*.055+Math.cos(33*t)*.036;
       c.globalAlpha=flicker*(1-.82*day);
@@ -96,7 +103,9 @@ forest.decode().then(() => wallpaper(65, (c,w,h,settings,mouse)=>{
       for(const mark of glyphs){
         const dist=Math.hypot(lightX-mark.x,lightY-mark.y);
         c.save();c.translate(mark.x,mark.y);c.scale(.65,.65);
-        c.globalAlpha=Math.max(.78*aperture,power*Math.max(0,1-dist/135));
+        const echo=signalAge-Math.hypot(mark.x-595,mark.y-77)/467;
+        const resonance=echo>=0?Math.exp(-echo*1.14):0;
+        c.globalAlpha=Math.max(resonance,.78*aperture,power*Math.max(0,1-dist/135));
         c.lineWidth=3.5;c.lineJoin="round";c.strokeStyle="#bafff5";c.shadowBlur=12;c.shadowColor="#11ffcd";
         c.stroke(mark.path);c.restore();
       }
