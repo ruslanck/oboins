@@ -140,6 +140,19 @@ wallpaper(7, (c, w, h, settings, mouse) => {
     draw(t,dt) {
       const realistic=settings.photo&&pond.ready;
       c.drawImage(realistic?pond.buffer:bed,0,0);
+      const moon=Daylight.night*Daylight.strength;
+      if(moon>0){
+        c.save();c.globalAlpha=moon*.55;
+        c.translate(w*.7,h*.35);c.scale(1,.83);
+        glow(c,0,0,198*u,"#9fcbfc55");
+        for(let i=0;i<34;i++){
+          const r=Math.sqrt(1-((i-17)/17)**2)*43*u;
+          const yy=(i-17)*2.5*u;
+          const d=Math.sin(t*1.65+i*.73)*3*u+Math.sin(17*i+t*.7)*3*u;
+          c.fillStyle="#badcff6e";c.fillRect(d-r,yy,2*r,1.8*u);
+        }
+        c.restore();
+      }
       const school=fish.slice(0,settings.amount);
       const swim=school.slice().sort((a,b)=>a.scale-b.scale);
       for(const f of swim) {
@@ -178,7 +191,7 @@ wallpaper(7, (c, w, h, settings, mouse) => {
       if(!realistic)c.drawImage(leaves,0,0);
       else {
         // Thin moving bands of sunlight cross the scales below the surface.
-        c.save();c.globalCompositeOperation="screen";
+        c.save();c.globalCompositeOperation="screen";c.globalAlpha=1-.86*moon;
         for(let i=0;i<14;i++){
           const x=w*(.5+.43*Math.sin(i*7.42+t*.034)),y=h*(.5+.44*Math.cos(i*3.47+t*.061));
           c.save();c.translate(x,y);c.rotate(-.64+.07*Math.sin(i+t));c.scale(1,.32);

@@ -15,10 +15,9 @@ function weather(c,settings,random){
     g.scale(2,1);glow(g,48,48,48,"#ffdd9e75");
   });
   function background(t,dt){
-    const local=new Date();
-    const hour=settings.fastDay?(21+t/5)%24:local.getHours()+local.getMinutes()/60+local.getSeconds()/3600;
-    day=clamp(.5-.98*Math.cos(hour*Math.PI/12));
-    const twilight=Math.max(0,1-Math.abs(Math.abs(hour-12)-6)/1.9);
+    const {hour,strength}=Daylight;
+    day=Daylight.sun*strength;
+    const twilight=(Daylight.dawn+Daylight.dusk)*strength;
     if(t>start+duration){
       start=t+36+random()*84;
       duration=18+random()*27;
@@ -41,7 +40,7 @@ function weather(c,settings,random){
     c.clip(dish);c.drawImage(forest,374,0,260,226,374,0,260,226);c.restore();
     glow(c,485+110*Math.cos(angle)+90*Math.sin(angle),166+110*Math.sin(angle)-90*Math.cos(angle),11+6*Math.cos(4*t),"#ff562398");
     // Twilight, moonlight and a bright daytime sky with a moving patch of sun.
-    c.save();c.fillStyle="#050b27";c.globalAlpha=.21*(1-day)+snow*.11;
+    c.save();c.fillStyle="#050b27";c.globalAlpha= .21*Daylight.night*strength+snow*.11;
     c.fillRect(0,0,1817,866);
     c.globalCompositeOperation="screen";
     c.globalAlpha=day*.51;
@@ -51,7 +50,7 @@ function weather(c,settings,random){
     glow(c,600+clamp((hour-6)/12)*720,90,464,"#fff8cd");
     c.globalAlpha=twilight;
     glow(c,hour<12?705:1235,243,690,"#ff864e");
-    c.globalAlpha=(1-day)*.43;
+    c.globalAlpha=Daylight.night*strength*.43;
     glow(c,945,110,235,"#fff5b4");
     c.globalAlpha=snow*.44;c.fillStyle="#6585a4";c.fillRect(0,0,1817,866);
     c.restore();

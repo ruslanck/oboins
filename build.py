@@ -5,7 +5,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 PACKAGES = ROOT / "packages"
-SHARED = b"../../../common.js"
+SHARED = ("common.js", "daylight.js")
 
 
 def build(folder):
@@ -16,11 +16,15 @@ def build(folder):
         raise ValueError(f"Expected a local HTML wallpaper in {folder}")
     if info["Thumbnail"] not in files:
         raise FileNotFoundError(info["Thumbnail"])
+    if info.get('Preview') and info['Preview'] not in files:
+        raise FileNotFoundError(info['Preview'])
     if "LivelyProperties.json" in files:
         json.loads(files["LivelyProperties.json"])
-    if SHARED in files["index.html"]:
-        files["index.html"] = files["index.html"].replace(SHARED, b"common.js")
-        files["common.js"] = (ROOT / "common.js").read_bytes()
+    for script in SHARED:
+        source = ("../../../" + script).encode()
+        if source in files["index.html"]:
+            files["index.html"] = files["index.html"].replace(source, script.encode())
+            files[script] = (ROOT / script).read_bytes()
     target = PACKAGES / (folder.name + ".zip")
     with ZipFile(target, "w") as archive:
         for name, data in files.items():

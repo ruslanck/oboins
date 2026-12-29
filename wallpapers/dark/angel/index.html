@@ -41,6 +41,7 @@
 <div id="spot"></div><canvas id="fx"></canvas><div id="vig"></div><div id="grain"></div><div id="flash"></div>
 <div id="msg">Положи рядом с index.html картинку <b>angel.png</b> (или angel.webp / angel.jpg)</div>
 
+<script src="../../../daylight.js" data-theme="land"></script>
 <script>
 (() => {
   /* ===== настройки ===== */
@@ -103,7 +104,7 @@
       const ox = dx / d * Math.min(1, d / 260) * r.width * .0042, oy = dy / d * Math.min(1, d / 260) * r.width * .0016;
       if (now > nextBlink) { blinkEnd = now + 170; nextBlink = now + rnd(3500, 8000); }
       const blink = now < blinkEnd ? .08 : 1;
-      const on = clamp((p - .82) / .18, 0, 1);
+      const on = clamp((p - .82) / .18, 0, 1)*(1-.4*Daylight.sun*Daylight.strength);
       eyes.forEach(e => {
         e.style.opacity = on * (.8 + near * .2);
         e.style.transform = `translate(calc(-50% + ${ox}px), calc(-50% + ${oy}px)) scaleY(${blink}) scale(${1 + near * .25})`;
@@ -135,8 +136,11 @@
       ctx.globalAlpha = f.a; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.s, f.s * .5, f.vx, 0, 7); ctx.fill(); }
     ctx.globalAlpha=1;
     ctx.globalCompositeOperation="screen";
+    const daylight=Daylight.sun*Daylight.strength;
+    const shaft=document.getElementById("shaft");
+    shaft.style.transform="translateX("+((Daylight.x-.5)*16*daylight)+"vw)";
     const halo=ctx.createRadialGradient(sx,sy,0,sx,sy,H*(.24+gust*.45));
-    halo.addColorStop(0,"rgba(255,205,158,"+(.08+gust*.37)+")");halo.addColorStop(1,"rgba(255,132,88,0)");
+    halo.addColorStop(0,"rgba(255,205,158,"+(.08+gust*.37+daylight*.135)+")");halo.addColorStop(1,"rgba(255,132,88,0)");
     ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over";
     requestAnimationFrame(frame);
   }

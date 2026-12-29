@@ -65,6 +65,11 @@ wallpaper(1200,(c,w,h,settings,mouse)=>{
       c.save();c.translate(centerX,centerY);c.rotate(tilt);c.scale(1.34,.66);
       c.rotate(spin);c.drawImage(cloud,-side/2,-side/2);c.restore();
       glow(c,centerX,centerY,146*u,"#f46b7c8e");
+      c.globalAlpha=Daylight.strength*Daylight.sun*.73;
+      glow(c,centerX,centerY,268*u,"#ff8b4959");
+      c.globalAlpha=Daylight.strength*Daylight.night*.73;
+      glow(c,centerX,centerY,268*u,"#564bfa50");
+      c.globalAlpha=1;
       glow(c,centerX,centerY,67*u,"#ffc24cbf");
       glow(c,centerX,centerY,24*u,"#fff6bb");
       c.save();c.globalCompositeOperation="source-over";c.translate(centerX,centerY);

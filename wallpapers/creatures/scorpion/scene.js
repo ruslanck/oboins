@@ -70,7 +70,9 @@ wallpaper(100,(c,w,h,opt,mouse)=>{
   }
   function creature(t,thrust,raise){
     c.save();c.translate(sp.x,sp.y);c.rotate(sp.a);c.scale(u,u);
-    c.save();c.translate(7,11);c.strokeStyle="#00000089";c.lineWidth=10;c.lineCap="round";
+    c.save();const shadow=Daylight.strength*(.6+.4*Daylight.sun);
+    const sx=(.5-Daylight.x)*32*shadow,sy=7+Daylight.sun*9;
+    c.translate(sx*Math.cos(sp.a)+sy*Math.sin(sp.a),sy*Math.cos(sp.a)-sx*Math.sin(sp.a));c.strokeStyle="#00000089";c.lineWidth=10;c.lineCap="round";
     for(const l of legs){
       c.beginPath();for(const p of l.bones)c.lineTo(...p);c.stroke();
     }
@@ -99,7 +101,7 @@ wallpaper(100,(c,w,h,opt,mouse)=>{
       shell(48,s*8,14,7,s*.25,true);
       for(let j=0;j<3;j++){
         const x=33+j*3,y=s*(16-j*4);
-        glow(c,x,y,7,"#ff6e168c");oval(c,x,y,1.9,1.8,"#ffce68");
+        glow(c,x,y,7+7*Daylight.night*Daylight.strength,"#ff6e168c");oval(c,x,y,1.9,1.8,"#ffce68");
       }
     }
     // Raised segmented tail curls back over the abdomen.

@@ -153,9 +153,14 @@ wallpaper(65, (c,w,h,settings,mouse)=>{
       const photo=settings.photo&&city.ready;
       const rail=photo?city.y+city.height*.793:h*.83;
       c.drawImage(photo?city.buffer:skyline,0,0);
+      const sunlight=Daylight.sun*Daylight.strength;
+      c.save();c.globalAlpha=sunlight;
+      const skyLight=gradient(c.createLinearGradient(0,0,0,h*.55),["#5797e477","#ffd9a033","#ebcda000"]);
+      c.fillStyle=skyLight;c.fillRect(0,0,w,h*.55);c.restore();
       if(photo){
         const scale=city.width/1914;
         c.save();c.translate(city.x,city.y);c.scale(scale,scale);c.globalCompositeOperation="screen";
+        c.globalAlpha=1-.65*sunlight;
         glow(c,328,15,12+9*Math.sin(t*3),"#ff2a1ba8");
         for(const [x,y] of [[230,550],[1480,520],[1121,510],[613,601]]){
           glow(c,x,y,72+10*Math.sin(x+t*5),"#ff295637");
@@ -179,7 +184,7 @@ wallpaper(65, (c,w,h,settings,mouse)=>{
       const tx=x+train.width<0?x+w+train.width+500*u:x;
       c.drawImage(train,tx,rail-train.height);
       c.save();c.translate(tx,rail);c.scale(1,.08);glow(c,0,0,250*u,"#ffcf91ab");c.restore();
-      glow(c,tx,rail-17*u,54*u,"#ffde9a90");
+      glow(c,tx,rail-17*u,(54-30*sunlight)*u,"#ffde9a90");
       if(!photo)c.drawImage(wires,0,0);
       wind+=((mouse.active?(mouse.x/w-.5)*1.3:-.23)-wind)*dt*3;
       c.beginPath();

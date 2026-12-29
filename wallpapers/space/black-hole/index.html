@@ -12,6 +12,7 @@
 <body>
 <canvas id="c"></canvas>
 
+<script src="../../../daylight.js" data-theme="space"></script>
 <script id="fs" type="x-shader/x-fragment">
 precision highp float;
 
@@ -500,7 +501,7 @@ void main() {
     gl.uniform2f(U.uHole, hole.x / W * canvas.width, (1 - hole.y / H) * canvas.height);
     gl.uniform1f(U.uTime, t % 3600);
     gl.uniform1f(U.uSpin, spin % 3200);
-    gl.uniform1f(U.uHue, ((HUE_START + t * HUE_SPEED) % 360) / 360);
+    gl.uniform1f(U.uHue, ((HUE_START + t * HUE_SPEED + Daylight.strength*(49*Daylight.night-102*Daylight.dusk-66*Daylight.dawn)) % 360) / 360);
     gl.uniform1f(U.uBoost, boost * 0.8);
     gl.uniform1f(U.uWave, wave);
     gl.uniform1f(U.uSize, SIZE);

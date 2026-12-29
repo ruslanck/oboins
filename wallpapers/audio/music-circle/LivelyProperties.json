@@ -1,1 +1,44 @@
-{"hue":{"type":"slider","text":"Цвет","value":190,"min":0,"max":360,"step":1},"sens":{"type":"slider","text":"Чувствительность","value":100,"min":30,"max":300,"step":5},"clock":{"type":"checkbox","text":"Часы в центре","value":true}}
+{
+  "dayMode": {
+    "type": "dropdown",
+    "text": "Время суток",
+    "value": 0,
+    "items": [
+      "Местное время",
+      "Сутки за 2 минуты",
+      "Рассвет",
+      "День",
+      "Закат",
+      "Ночь"
+    ]
+  },
+  "dayStrength": {
+    "type": "slider",
+    "text": "Сила освещения, %",
+    "value": 100,
+    "min": 0,
+    "max": 100,
+    "step": 5
+  },
+  "hue": {
+    "type": "slider",
+    "text": "Цвет",
+    "value": 190,
+    "min": 0,
+    "max": 360,
+    "step": 1
+  },
+  "sens": {
+    "type": "slider",
+    "text": "Чувствительность",
+    "value": 100,
+    "min": 30,
+    "max": 300,
+    "step": 5
+  },
+  "clock": {
+    "type": "checkbox",
+    "text": "Часы в центре",
+    "value": true
+  }
+}

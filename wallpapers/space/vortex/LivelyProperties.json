@@ -1,4 +1,30 @@
 {
+  "dayMode": {
+    "type": "dropdown",
+    "text": "Время суток",
+    "value": 0,
+    "items": [
+      "Местное время",
+      "Сутки за 2 минуты",
+      "Рассвет",
+      "День",
+      "Закат",
+      "Ночь"
+    ]
+  },
+  "dayStrength": {
+    "type": "slider",
+    "text": "Сила освещения, %",
+    "value": 100,
+    "min": 0,
+    "max": 100,
+    "step": 5
+  },
+  "dayClock": {
+    "type": "checkbox",
+    "text": "Показывать время сцены",
+    "value": false
+  },
   "amount": {
     "type": "slider",
     "text": "Количество звёзд",

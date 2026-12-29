@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.0.0",
+  "Title": "Пепельная корона",
+  "Desc": "Дракон следит за мышью. Щёлкни, чтобы направить струю огня в выбранную точку. Пока горит пламя, веди мышью, чтобы менять цель.",
+  "Author": "ruslanck",
+  "License": "",
+  "Contact": "https://github.com/ruslanck/oboins",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "--pause-event true",
+  "IsAbsolutePath": false,
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": "preview.gif"
+}

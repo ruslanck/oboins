@@ -2,5 +2,6 @@
 *.woff2 binary
 *.png binary
 *.jpg binary
+*.gif binary
 *.zip binary
 *.min.js linguist-vendored

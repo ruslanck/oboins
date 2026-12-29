@@ -1,7 +1,7 @@
 {
   "AppVersion": "2.0.0.0",
   "Title": "Полярная ночь",
-  "Desc": "Курсор изгибает сияние. Щёлкни по небу, чтобы запустить метеор.",
+  "Desc": "Днём птицы уклоняются от курсора, ночью он изгибает сияние. Щелчок запускает метеор и вспугивает стаю.",
   "Author": "ruslanck",
   "License": "",
   "Contact": "https://github.com/ruslanck/oboins",
@@ -10,5 +10,5 @@
   "Arguments": "--pause-event true",
   "IsAbsolutePath": false,
   "Thumbnail": "thumbnail.jpg",
-  "Preview": null
+  "Preview": "preview.gif"
 }

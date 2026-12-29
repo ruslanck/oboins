@@ -14,7 +14,8 @@ svg{width:100vw;height:100vh;display:block;touch-action:manipulation}
 </style>
 </head>
 <body>
-<svg id="sv" viewBox="-60 150 540 420" role="img" aria-label="Котик за клавиатурой">
+<div id="room" style="position:fixed;inset:0;pointer-events:none"></div>
+<svg style="position:relative" id="sv" viewBox="-60 150 540 420" role="img" aria-label="Котик за клавиатурой">
 <defs>
  <radialGradient id="fur" cx="30%" cy="17%" r="83%">
    <stop stop-color="#484250"/><stop offset=".35" stop-color="#252632"/><stop offset=".87" stop-color="#11121b"/><stop offset="1" stop-color="#1f1921"/>
@@ -28,11 +29,23 @@ svg{width:100vw;height:100vh;display:block;touch-action:manipulation}
 <ellipse cx="212" cy="480" rx="157" ry="33" fill="url(#shadow)"/>
 <ellipse cx="207" cy="546" rx="178" ry="26" fill="url(#shadow)"/>
 </svg>
+<script src="../../../daylight.js" data-theme="cat"></script>
 <script>
 (()=>{
 const sv=document.getElementById('sv'),$=(t,a,p)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);(p||sv).appendChild(e);return e};
 const BODY='#1b1b25',EYE='url(#iris)',KB=['#22242e','url(#key)','#ffa43a'];
 const G=$('g',{});
+const room=document.getElementById("room");
+let roomHour=-1;
+function shadeRoom(){
+  const {hour,night,x,strength}=Daylight;
+  const stamp=Math.round(hour*20)+strength;
+  if(stamp===roomHour)return;
+  roomHour=stamp;
+  const shadow="rgba(13,20,64,"+night*.61*strength+")";
+  const rays="rgba(255,250,195,"+(1-night)*.18*strength+")";
+  room.style.background="linear-gradient("+shadow+", "+shadow+"),repeating-linear-gradient("+(120-x*55)+"deg,transparent 0 7vh,"+rays+" 7vh 13vh)";
+}
 // tail, body
 const tail=$('path',{fill:'none',stroke:BODY,'stroke-width':19,'stroke-linecap':'round','stroke-linejoin':'round'},G);
 const hipE=$('ellipse',{cx:215,cy:454,rx:80,ry:44,fill:'url(#fur)'},G);
@@ -112,7 +125,7 @@ addEventListener('pointermove',e=>{m.x=e.clientX;m.y=e.clientY;lastMove=lastAct=
 let L=0,S=0,nextBlink=2000,blink=0,qNext=0;const q=[];
 const zs=[0,1,2].map(i=>{const t=$('text',{'font-size':26+i*6,'font-weight':800,fill:'#8a7a6a','font-family':'system-ui,sans-serif',opacity:0},G);t.textContent='z';return t});
 function frame(t){
- const ctm=sv.getScreenCTM();
+ shadeRoom();const ctm=sv.getScreenCTM();
  const idle=t-lastAct>30000;S+=((idle?1:0)-S)*(idle?.022:.03);if(S<.4&&q.length&&t>qNext){const[K,held]=q.shift();tapPaw(K,held);qNext=t+110}
  const lt=(t-lastMove<1800&&t>lock&&S<.02)?1:0;L+=(lt-L)*.07;
  mp.x+=(12+(m.x/innerWidth-.5)*72-mp.x)*.25;mp.y+=(517+(m.y/innerHeight-.5)*56-mp.y)*.25;
@@ -127,7 +140,7 @@ function frame(t){
    const twitch=Math.pow(Math.max(0,Math.sin(t*.0016+side)),34)*7;
    ear.setAttribute('transform','scale('+side+' 1) rotate('+twitch+' -41 -45)');
  });
- eyes.forEach(e=>{if(!ctm)return;const px=ctm.a*(hx+e.x)+ctm.e,py=ctm.d*(hy-2)+ctm.f,dx=m.x-px,dy=m.y-py,d=Math.hypot(dx,dy)||1,k=Math.min(8,d/40);const ox=e.x+dx/d*k,oy=-2+dy/d*k*.85;e.pu.setAttribute('rx',5.3+2.6*Math.exp(-d/280)+.5*Math.sin(t*.002));e.pu.setAttribute('cx',ox);e.pu.setAttribute('cy',oy);e.hl.setAttribute('cx',ox-5);e.hl.setAttribute('cy',oy-7)});
+ eyes.forEach(e=>{if(!ctm)return;const px=ctm.a*(hx+e.x)+ctm.e,py=ctm.d*(hy-2)+ctm.f,dx=m.x-px,dy=m.y-py,d=Math.hypot(dx,dy)||1,k=Math.min(8,d/40);const ox=e.x+dx/d*k,oy=-2+dy/d*k*.85;e.pu.setAttribute('rx',5.3+Daylight.strength*(Daylight.night*3.1-1.1)+2.6*Math.exp(-d/280)+.5*Math.sin(t*.002));e.pu.setAttribute('cx',ox);e.pu.setAttribute('cy',oy);e.hl.setAttribute('cx',ox-5);e.hl.setAttribute('cy',oy-7)});
  if(t>nextBlink){blink=t+130;nextBlink=t+2500+Math.random()*3000}
  const bs=Math.min(t<blink?.1:1,1-S*.93);eyes.forEach(e=>e.g.setAttribute('transform',`translate(0 ${-2*(1-bs)}) scale(1 ${bs})`));
  {const A=[278,456,324,462,344,424+sw*8,346,388+sw*10,346,338+sw*14,366+sw*12,326+sw*16],B=[278,470,330,482,362,474+sw*2,356,452,346,440,318,448+sw*2],n=A.map((v,i)=>v+(B[i]-v)*e1);tail.setAttribute('d',`M${n[0]} ${n[1]}C${n[2]} ${n[3]} ${n[4]} ${n[5]} ${n[6]} ${n[7]}S${n[8]} ${n[9]} ${n[10]} ${n[11]}`)}

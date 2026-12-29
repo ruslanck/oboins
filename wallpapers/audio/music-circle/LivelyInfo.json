@@ -10,5 +10,5 @@
   "Arguments": "--audio",
   "IsAbsolutePath": false,
   "Thumbnail": "thumbnail.jpg",
-  "Preview": null
+  "Preview": "preview.gif"
 }

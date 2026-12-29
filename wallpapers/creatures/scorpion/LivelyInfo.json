@@ -10,5 +10,5 @@
   "Arguments": "--pause-event true",
   "IsAbsolutePath": false,
   "Thumbnail": "thumbnail.jpg",
-  "Preview": null
+  "Preview": "preview.gif"
 }
