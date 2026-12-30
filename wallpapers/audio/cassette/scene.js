@@ -87,6 +87,7 @@ recordPlayer("cassette",(view,w,h)=>{
     g.drawImage(wheel,-52,-52,104,104);
     g.restore();
   }
+  let spin=0;
   return {keys,volume,seek,body:(x,y)=>x>360&&x<1240&&y>155&&y<557,
     draw(g,s){
       g.drawImage(bg,0,0);
@@ -96,13 +97,14 @@ recordPlayer("cassette",(view,w,h)=>{
       // Radius is proportional to the square root of the amount of tape.
       // Rotation integrates reciprocal radius at constant linear speed.
 
-      const phase=s.index*.66;
+      if(s.monitor)spin=(spin+s.dt*(1.9+s.levels[0]*2.2))%TAU;
+      const phase=s.index*.66+spin;
       g.save();rounded(g,470,308,660,134,54);g.clip();
       spool(g,567,left,phase+2.6*(89-left));
       spool(g,1033,right,phase+2.6*(right-51));g.restore();
       label(g,String.fromCharCode(65+s.index),453,232,37,"#f7eee3",900,"center","Arial");
-      label(g,s.notice||s.song.title,512,231,31,"#1d2226",650);
-      label(g,s.song.style,800,389,16,white,600,"center",font,2.4);
+      label(g,s.notice||s.song.title,512,231,s.song.title.length>18?25:31,"#1d2226",650);
+      label(g,s.monitor?"ЗВУК ПК":s.song.style,800,389,16,white,600,"center",font,2.4);
       for(let i=0;i<2;i++){
         const x=238+i*1057;
         let signal=0;
@@ -126,8 +128,8 @@ recordPlayer("cassette",(view,w,h)=>{
         if(s.hot===key)glow(g,x,y,64,"#f1ffff33");
         symbol(g,key==="play"&&s.playing?"pause":key,x,y-5,key==="play"?19:15,key==="repeat"&&s.loop?warm:white);
       }
-      g.fillStyle=s.playing?warm:"#5d5355";g.fillRect(409,737,13,13);
-      label(g,s.playing?"PLAY":"STOP",438,745,16,"#ede2da",650,"left",font,1);
+      g.fillStyle=s.playing?warm:s.monitor?cool:"#5d5355";g.fillRect(409,737,13,13);
+      label(g,s.playing?"PLAY":s.monitor?"LINE IN":"STOP",438,745,16,"#ede2da",650,"left",font,1);
       label(g,"NR   •   90",410,774,13,"#acafb6",500,"left",font);
       g.restore();
       g.save();g.globalCompositeOperation="screen";

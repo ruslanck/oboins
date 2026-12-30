@@ -57,5 +57,13 @@
     "type": "checkbox",
     "text": "Повтор одной песни",
     "value": false
+  },
+  "gain": {
+    "type": "slider",
+    "text": "Чувствительность к звуку ПК, %",
+    "value": 100,
+    "min": 0,
+    "max": 200,
+    "step": 1
   }
 }

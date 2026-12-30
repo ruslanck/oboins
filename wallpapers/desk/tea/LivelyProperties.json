@@ -20,11 +20,6 @@
     "max": 100,
     "step": 5
   },
-  "dayClock": {
-    "type": "checkbox",
-    "text": "Показывать время сцены",
-    "value": false
-  },
   "amount": {
     "type": "slider",
     "text": "Листья",
@@ -54,25 +49,42 @@
     "text": "Реагировать на мышь",
     "value": true
   },
-  "focus": {
+  "track": {
+    "type": "folderDropdown",
+    "value": "terrace.mp3",
+    "text": "Музыка",
+    "filter": "*.mp3|*.wav|*.m4a|*.ogg|*.flac",
+    "folder": "tracks"
+  },
+  "loudness": {
     "type": "slider",
-    "text": "Работа, мин",
-    "value": 25,
-    "min": 1,
-    "max": 90,
+    "text": "Начальная громкость, %",
+    "value": 40,
+    "min": 0,
+    "max": 100,
     "step": 1
   },
-  "rest": {
-    "type": "slider",
-    "text": "Отдых, мин",
-    "value": 5,
-    "min": 1,
-    "max": 45,
-    "step": 1
-  },
-  "timer": {
+  "repeat": {
     "type": "checkbox",
-    "text": "Показывать таймер",
+    "text": "Повтор одной песни",
+    "value": false
+  },
+  "gain": {
+    "type": "slider",
+    "text": "Чувствительность к звуку ПК, %",
+    "value": 100,
+    "min": 0,
+    "max": 200,
+    "step": 1
+  },
+  "seconds": {
+    "type": "checkbox",
+    "text": "Показывать секунды",
+    "value": false
+  },
+  "controls": {
+    "type": "checkbox",
+    "text": "Показывать плеер",
     "value": true
   }
 }

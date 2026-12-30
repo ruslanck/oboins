@@ -117,7 +117,9 @@ recordPlayer("vinyl",(view,w,h)=>{
           g.fillRect(1023+22*i,313-j*8.7,16,5.5);
         }
       }
-      label(g,s.notice||s.song.title,1196,397,s.song.title.length>18?26:31,cream,600,"center");
+      const title=s.notice||s.song.title;
+      label(g,title,1196,397,title.length>18?24:31,cream,600,"center");
+      if(s.monitor)label(g,"ЗВУК ПК",1209,482,15,"#cbe8a8",600,"center","Segoe UI",2);
       dial(g,seek,s.fraction,"#f89660","#4e5950",7);
       label(g,stamp(s.position),1048,481,16,"#c7c7ae",500,"left","Consolas");
       label(g,stamp(s.length),1383,481,16,"#c7c7ae",500,"right","Consolas");

@@ -1,77 +1,90 @@
-// The interval is measured against the clock. Wallpaper frame rate, speed
-// and Lively's automatic suspension never change the duration of a minute.
-studio({amount:37,focus:25,rest:5,timer:true},(g,w,h,opt,mouse,session)=>{
+// Local clock and transport follow wall time and audio time independently
+// of the simulated daylight cycle and the animation speed.
+recordPlayer("tea",(view,w,h,opt,mouse)=>{
   const photo=cover(document.getElementById("painting"),w,h,.46,.39);
   const {x,y,k}=photo,rand=randomSequence(497);
-  const state=session||{part:"focus",ms:opt.focus*60000,until:0,rounds:0,finished:false};
-  const u=Math.min(h/820,w/1020),X=w*.5,Y=h*.389;
+  const u=Math.min(h/900,w/760),X=w*.5,Y=h*.5;
   const haze=layer(270,120,c=>{c.scale(2.25,1);glow(c,60,60,60,"#c6f4f56e");});
   const plume=layer(114,114,c=>glow(c,57,57,57,"#e8ffff6e"));
   const leaf=new Path2D("M0 9 L-1 0 L-7 1 L-6 -1 L-12 -6 L-6 -5 L-7 -10 L-3 -8 L0 -17 L3 -9 L8 -11 L7 -5 L14 -7 L10 -2 L6 1 L8 4 L1 1 Z");
   const leaves=Array.from({length:85},()=>({x:rand()*1913,y:rand()*760,z:.26+rand()**2*.85,a:rand()*TAU,color:["#ff8032","#c93617","#efae56","#a4210d"][rand()*4|0]}));
   let gust=0,hot=0,tx=0,ty=0;
   function burst(px,py){tx=px;ty=py;gust=1;}
-  function reset(advance){
-    if(advance)state.part=state.part==="focus"?"rest":"focus";
-    state.ms=opt[state.part]*60000;state.until=0;state.finished=false;
-  }
-  function toggle(){
-    if(state.until){
-      state.ms=Math.max(0,state.until-Date.now());state.until=0;
-    }else{
-      state.finished=false;state.until=Date.now()+state.ms;
+  const weekday=new Intl.DateTimeFormat("ru-RU",{weekday:"long"});
+  const calendar=new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",year:"numeric"});
+  const ink="#fff9e9",amber="#ffdc9e";
+  const keys=[["prev",-98,152,34],["play",0,152,39],["next",98,152,34]];
+  const seek=[-158,316,92];
+  const pad=x=>String(x).padStart(2,"0");
+  let second=-1,time="",date="",day="",sec="";
+  function center(g,s){
+    const stamp=Date.now();
+    if(second!==Math.floor(stamp/1000)){
+      second=Math.floor(stamp/1000);
+      const now=new Date(stamp);
+      time=pad(now.getHours())+":"+pad(now.getMinutes());
+      sec=pad(now.getSeconds());
+      date=calendar.format(now);
+      day=weekday.format(now).toUpperCase();
     }
-  }
-  function clock(){
-    if(!state.until)return;
-    state.ms=Math.max(0,state.until-Date.now());
-    if(!state.ms){
-      if(state.part==="focus")state.rounds++;
-      reset(true);state.finished=true;
-      burst((X-x)/k,(Y-y)/k);hot=1;
-    }
-  }
-  function timer(){
-    const total=Math.ceil(state.ms/1000);
-    const text=String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0");
-    const focus=state.part==="focus",ink=focus?"#fffae8":"#b9fff4";
     g.save();g.translate(X,Y);g.scale(u,u);
-    g.save();g.scale(1.37,1);glow(g,0,9,230,"#081e2f94");g.restore();
-    g.shadowColor="#10233599";g.shadowBlur=7*u;
-    const hint=state.finished?(focus?"ОТДЫХ ЗАВЕРШЁН":"ВРЕМЯ ОТДОХНУТЬ"):focus?"ФОКУС":"ПЕРЕРЫВ";
-    label(g,hint,0,-94,18,ink,600,"center","Segoe UI",4);
-    label(g,text,0,-25,92,ink,300,"center","Segoe UI",1);
-    g.shadowBlur=0;
-    rounded(g,-135,41,270,3,2,"#f8ffed44");
-    rounded(g,-135,41,270*clamp01(state.ms/(opt[state.part]*60000)),3,2,ink);
-    g.translate(0,94);
-    const near=mouse.active&&Math.hypot(mouse.x-X,mouse.y-Y-94*u)<38*u;
-    oval(g,0,1,29,29,near?"#fffcef":"#fffcece0");
-    g.fillStyle="#213636";
-    if(state.until){g.fillRect(-8,-9,5,20);g.fillRect(3,-9,5,20);}
-    else g.fill(new Path2D("M-6 -10 L11 1 L-6 12Z"));
-    g.lineWidth=2.3;g.strokeStyle=ink;g.lineCap="round";
-    g.beginPath();g.arc(-85,0,11,-2.36,2.95);g.stroke();
-    g.stroke(new Path2D("M-94 -15V-6H-85 M79 -8L89 0L79 8 M94 -9V9"));
-    if(state.rounds)label(g,"ЗАВЕРШЕНО  "+state.rounds,0,55,14,ink,600,"center","Segoe UI",2);
+    if(!opt.controls)g.translate(0,53);
+    g.save();g.scale(1.38,1);
+    glow(g,0,-12,354,"#061927b4");
+    if(opt.controls)glow(g,0,85,220,"#08222a80");
+    g.restore();
+    g.shadowColor="#0b2433c9";g.shadowBlur=10*u;g.shadowOffsetY=2*u;
+    const font='"Segoe UI",sans-serif';
+    label(g,day,0,-160,17,amber,600,"center",font,4.7);
+    for(const dir of [-1,1]){
+      g.save();g.scale(dir,1);
+      const x=day.length*7+21;
+      g.fillStyle=linear(g,x,0,x+62,0,"#ffdc9ed0","#ffdc9e00");
+      g.fillRect(x+5,-160,67,1);
+      g.translate(x,-160);g.rotate(Math.PI/4);g.fillStyle=amber;g.fillRect(-2,-2,4,4);
+      g.restore();
+    }
+    label(g,time,opt.seconds?-23:0,-81,134,ink,300,"center",font,.8);
+    if(opt.seconds)label(g,sec,157,-51,31,amber,400,"center",font);
+    label(g,date,0,5,25,ink,400,"center",font,1.3);
+    if(opt.controls){
+      const title=s.notice||s.song.title;
+      label(g,title,0,61,17,ink,600,"center",font,.4);
+      g.shadowBlur=0;g.shadowOffsetY=0;
+      const side=Math.min(135,title.length*5+23);
+      if(!s.notice)for(let i=0;i<8;i++){
+        const d=2.5+15*(s.levels[i]+s.levels[i+8])*.5;
+        for(const dir of [-1,1])rounded(g,(side+i*4.8)*dir-1.15,61-d*.5,2.3,d,1,amber);
+      }
+      rounded(g,-158,91,316,2,1,"#e8f4ee70");
+      const x=-158+s.fraction*316;
+      if(s.fraction>0)rounded(g,-158,90.5,316*s.fraction,3,1.5,amber);
+      oval(g,x,92,s.hot==="seek"?6:3.5,s.hot==="seek"?6:3.5,ink);
+      for(const [key,cx,cy] of keys){
+        const main=key==="play",over=key===s.hot,rad=main?32:24;
+        if(over||main&&s.playing)glow(g,cx,cy,rad+27,over?"#ffdb8699":"#ffdc964a");
+        g.shadowColor="#05212c69";g.shadowBlur=10*u;g.shadowOffsetY=2*u;
+        oval(g,cx,cy,rad,rad,main?(over?"#ffdfa5":ink):over?"#fff4d739":"#09263442");
+        g.shadowBlur=g.shadowOffsetY=0;
+        if(!main){g.strokeStyle="#fff6dd94";g.lineWidth=1.2;g.stroke();}
+        symbol(g,main&&s.playing?"pause":key,cx,cy,main?14:11,main?"#18323a":ink);
+      }
+    }
     g.restore();
   }
   return {
-    snapshot:()=>state,
-    change(key){if(key===state.part&&!state.until)reset(false);},
-    click(px,py){
-      clock();
-      if(opt.timer){
-        const dx=(px-X)/u,dy=(py-Y)/u;
-        if(Math.abs(dy-94)<34&&Math.abs(Math.abs(dx)-85)<37){reset(dx>0);return;}
-        if((Math.abs(dx)<147&&dy>-120&&dy<61)||Math.hypot(dx,dy-94)<41){toggle();return;}
-      }
-      px=(px-x)/k;py=(py-y)/k;
+    ambient:true,
+    get keys(){return opt.controls?keys:[];},
+    get seek(){return opt.controls?seek:null;},
+    point:(px,py)=>[(px-X)/u,(py-Y)/u],
+    tap(dx,dy){
+      const px=(X+dx*u-x)/k,py=(Y+dy*u-y)/k;
       if(Math.hypot((px-1453)*.74,py-651)<108)hot=1;
       else burst(px,py);
     },
-    draw(t,dt){
-      clock();gust*=Math.exp(-1.28*dt);hot*=Math.exp(-.59*dt);
+    draw(g,s){
+      const {t,dt}=s;
+      gust*=Math.exp(-1.28*dt);hot*=Math.exp(-.59*dt);
       const day=Daylight.sun*Daylight.strength,night=Daylight.night*Daylight.strength;
       g.drawImage(photo.buffer,0,0);
       g.fillStyle="rgba(1,15,51,"+(.48*night)+")";g.fillRect(0,0,w,h);
@@ -114,7 +127,7 @@ studio({amount:37,focus:25,rest:5,timer:true},(g,w,h,opt,mouse,session)=>{
         g.restore();
       }
       g.restore();
-      if(opt.timer)timer();
+      center(g,s);
     }
   };
-});
+},{fps:30,amount:37,seconds:false,controls:true});

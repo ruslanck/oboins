@@ -1,13 +1,13 @@
 {
   "AppVersion": "2.0.0.0",
-  "Title": "Чайная · Фокус",
-  "Desc": "Нажми на время для старта или паузы. Круговая стрелка сбрасывает таймер, правая пропускает этап. Щёлкни по чаю или отправь листья по ветру.",
+  "Title": "Чайная · Часы и музыка",
+  "Desc": "Местное время и дата в центре. Кнопки переключают треки, запускают музыку и ставят её на паузу. Нажми на чашку или разгони листья. Добавь свой файл через «Музыка».",
   "Author": "ruslanck",
   "License": "",
   "Contact": "https://github.com/ruslanck/oboins",
   "Type": 1,
   "FileName": "index.html",
-  "Arguments": "--pause-event true",
+  "Arguments": "--audio true --pause-event true",
   "IsAbsolutePath": false,
   "Thumbnail": "thumbnail.jpg",
   "Preview": "preview.gif"

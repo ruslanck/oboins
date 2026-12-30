@@ -1,22 +1,25 @@
-// Both players use local files. The browser decodes audio only on demand.
-// Envelopes let the meters work even on file://, without Web Audio or a mic.
-function recordPlayer(type, design) {
+// Shared by the record deck, cassette and tea house. The Lively feed is
+// independent of the local transport, as in the circular visualizer.
+function recordPlayer(type, design, defaults={}) {
   const songs=[
     {file:"terrace.mp3",title:"Тёплая сторона",style:"JAZZ HOP",duration:104},
     {file:"last-train.mp3",title:"Последний поезд",style:"SYNTHWAVE",duration:112}
   ];
   const initial=type==="cassette"?1:0;
-  let index=initial,playing=false,stopped=false,notice="",expires=0,live=[],sampleTime=-500;
+  let index=initial,playing=false,stopped=false,notice="",expires=0,live=[],sampleTime=-1500,heard=-1500;
   const decoded=Object.fromEntries(Object.entries(recordings).map(([k,v])=>[k,atob(v)]));
   const media=document.createElement("audio");
   media.preload="metadata";
   document.body.appendChild(media);
   const local=document.querySelector('script[src$="deck.js"]').src;
-  const prefix=document.querySelector('script[src="deck.js"]')?"tracks/":null;
-  const source=file=>new URL((prefix||"soundtrack/")+encodeURIComponent(file),local).href;
+  const prefix=document.querySelector('script[src="deck.js"]')?"tracks/":"soundtrack/";
+  const source=file=>new URL(prefix+encodeURIComponent(file),local).href;
   const levels=new Float32Array(16);
   const state={song:songs[index],position:0,length:0,fraction:0,levels,index,playing:false,volume:.4,notice:"",head:0};
   function warn(text){notice=text;expires=performance.now()+4300;}
+  // Lively's automatic media resume can call play() on a paused track.
+  // Only a transport command is allowed to change manual playback intent.
+  media.addEventListener("play",()=>{if(!playing)media.pause();});
   function play(){
     if(!playing||stopped)return;
     const pending=media.play();
@@ -45,11 +48,32 @@ function recordPlayer(type, design) {
     if(media.loop){media.currentTime=0;play();}else select(index+1);
   });
   media.addEventListener("error",()=>{playing=false;warn("Файл недоступен");});
-  window.livelyAudioListener=a=>{live=a||[];sampleTime=performance.now();};
+  // Keep the latest sample only. Lively supplies 128 real spectrum bins.
+  // Like Music Circle, use the lower 80% and expire stale data after 1 s.
+  window.livelyAudioListener=a=>{
+    if(!a?.length)return;
+    live=a;sampleTime=performance.now();
+  };
+  const spectrum=new Float32Array(16);
+  function listen(now,gain){
+    const count=Math.floor(live.length*.8);
+    if(now-sampleTime>1000||!count||!gain){spectrum.fill(0);heard=-1500;return;}
+    let peak=0;
+    for(let i=0;i<16;i++){
+      let v=0;
+      const end=Math.floor((i+1)*count/16);
+      for(let j=Math.floor(i*count/16);j<end;j++){
+        v=Math.max(v,Math.abs(live[j])||0);
+      }
+      peak=Math.max(peak,v);
+      spectrum[i]=clamp01(Math.sqrt(Math.max(0,v-.001))*gain*.018);
+    }
+    if(peak>.004)heard=sampleTime;
+  }
   select(initial);
-  studio({fps:25,loudness:40,repeat:false,track:songs[initial].file},(g,w,h,opt,mouse,prev)=>{
+  studio({fps:25,loudness:40,repeat:false,track:songs[initial].file,gain:100,...defaults},(g,w,h,opt,mouse,prev)=>{
     const view=fit(w,h,1600,900);
-    const art=design(view,w,h);
+    const art=design(view,w,h,opt,mouse);
     let drag="",hot="",hover=0;
     function change(key,v){
       if(key==="loudness")media.volume=clamp01(v/100);
@@ -59,7 +83,7 @@ function recordPlayer(type, design) {
     if(!prev){
       for(const key of ["loudness","repeat","track"])change(key,opt[key]);
     }
-    function point(x,y){return [(x-view.x)/view.k,(y-view.y)/view.k];}
+    const point=art.point||((x,y)=>[(x-view.x)/view.k,(y-view.y)/view.k]);
     function track(x){
       const [a,b]=drag==="seek"?art.seek:art.volume;
       const f=clamp01((x-a)/b);
@@ -71,10 +95,11 @@ function recordPlayer(type, design) {
         if(Math.hypot(x-a,y-b)<r)return key;
       }
       for(const k of ["seek","volume"]){
+        if(!art[k])continue;
         const [start,width,Y]=art[k];
         if(Math.abs(y-Y)<22 && x>=start-9 && x<=start+width+9)return k;
       }
-      return art.body(x,y)?"play":"";
+      return art.body?.(x,y)?"play":"";
     }
     function click(X,Y){
       const [x,y]=point(X,Y),k=hit(x,y);
@@ -97,17 +122,22 @@ function recordPlayer(type, design) {
       pause(value){
         if(value===stopped)return;
         stopped=value;
-        if(value)media.pause();else play();
+        if(value||!playing)media.pause();else play();
       },
-      rate(){return media.paused&&!drag&&!hot&&state.head<.01?10:opt.fps;},
+      rate(){
+        if(art.ambient)return opt.fps;
+        return media.paused&&!drag&&!hot&&state.head<.01&&performance.now()-heard>1000?10:opt.fps;
+      },
       draw(t,dt){
-        const on=!media.paused,seq=decoded[state.song.file],pos=media.currentTime;
+        const now=performance.now(),on=playing&&!media.paused,seq=decoded[state.song.file],pos=media.currentTime;
+        listen(now,opt.gain);
+        const monitor=!on&&now-heard<850;
+        state.monitor=monitor;
         const frame=Math.floor(pos*20)*16;
         const len=Number.isFinite(media.duration)?media.duration:state.song.duration;
         for(let i=0;i<16;i++){
-          let level=0;
-          if(on&&seq)level=(seq.charCodeAt(frame+i)||0)/255;
-          else if(on&&performance.now()-sampleTime<450)level=Math.min(1,Math.sqrt(Math.abs(live[i*3]||0))*2);
+          // Offline band envelopes also work when a desktop mixer is muted.
+          const level=on&&seq?(seq.charCodeAt(frame+i)||0)/255:spectrum[i];
           levels[i]=approach(levels[i],level,level>levels[i]?38:9,dt);
         }
         if(!mouse.active)hot="";
@@ -115,7 +145,7 @@ function recordPlayer(type, design) {
         const [mx,my]=point(mouse.x,mouse.y);
         Object.assign(state,{position:pos,length:len,fraction:len?clamp01(pos/len):0,volume:media.volume,
           hot,hover,playing:on,loop:media.loop,notice:performance.now()<expires?notice:"",
-          head:approach(state.head,on?1:0,5,dt),mx,my,t,dt});
+          head:approach(state.head,on||monitor?1:0,5,dt),mx,my,t,dt});
         art.draw(g,state);
       }
     };
