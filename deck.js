@@ -8,22 +8,38 @@ function recordPlayer(type, design, defaults={}){
   let live=[],last=-1e4,coverSeq=0,message="",until=0,volumeAt=0,ack=0;
   const now=()=>performance.now();
   function note(s){message=s;until=now()+2600;}
+  let nativeTrack=null,remoteArt="",shownArt="";
   function cover(src){
+    if(src===shownArt)return;
+    shownArt=src;
     const id=++coverSeq;state.cover=null;
     if(!src||!/^data:image\/(jpeg|png|webp);base64,/.test(src))return;
     const image=new Image();
     image.onload=()=>{if(id===coverSeq)state.cover=image;};
     image.src=src;
   }
+  // Use Lively's thumbnail only for the same song. Windows can have several players.
+  function updateLabel(){
+    const track=cap||nativeTrack;
+    const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+    const match=!!(cap?.title&&nativeTrack?.title&&same(cap.title,nativeTrack.title)&&
+      (!cap.artist||!nativeTrack.artist||same(cap.artist,nativeTrack.artist)));
+    const fallback=!cap||match?nativeTrack:null;
+    state.song.title=track?.title||(track?"Без названия":"Включи музыку на ПК");
+    state.song.artist=track?.artist||fallback?.artist||"";
+    cover((cap&&remoteArt)||fallback?.src||"");
+  }
   window.livelyAudioListener=a=>{live=a||[];last=now();};
   window.livelyCurrentTrack=value=>{
-    if(connected)return;
     try{
       const data=typeof value==="string"?JSON.parse(value):value;
-      state.song.title=data?.Title||"Включи музыку на ПК";
-      state.song.artist=data?.Artist||"";
-      const photo=data?.Thumbnail;
-      cover(photo?(photo.startsWith("data:")?photo:"data:image/"+(photo.startsWith("/9j")?"jpeg":"png")+";base64,"+photo):"");
+      const title=String(data?.Title||data?.title||"").trim();
+      const artist=String(data?.Artist||data?.artist||"").trim();
+      const photo=data?.Thumbnail||data?.thumbnail||"";
+      const src=!photo||photo.startsWith("data:")?photo:"data:image/"+
+        (photo.startsWith("/9j")?"jpeg":photo.startsWith("UklG")?"webp":"png")+";base64,"+photo;
+      nativeTrack=title||artist?{title,artist,src}:null;
+      updateLabel();
     }catch{}
   };
   function send(key,value=0){
@@ -40,12 +56,13 @@ function recordPlayer(type, design, defaults={}){
   }
   function apply(m){
     ack=now();
-    if(m.kind==="cover"){cover(m.src);return;}
+    if(m.kind==="cover"){remoteArt=m.src;updateLabel();return;}
     if(m.kind==="error"){note("Команда недоступна");return;}
     connected=state.connected=true;
     const valid=m.kind==="media";
     cap=valid?m:null;
-    state.song={title:valid?(m.title||"Без названия"):"Включи музыку на ПК",artist:m.artist||"",style:"ЗВУК ПК"};
+    if(!valid)remoteArt="";
+    updateLabel();
     state.app=m.app||"Windows";state.playing=!!m.playing;state.loop=!!m.repeat;
     if(now()-volumeAt>370||state.volume===null)state.volume=m.volume??null;
     time=m.pos||0;stampAt=now();state.length=m.length||0;
@@ -67,7 +84,8 @@ function recordPlayer(type, design, defaults={}){
         ws.onmessage=e=>{try{apply(JSON.parse(e.data));}catch{}};
         ws.onclose=()=>{
           if(ws!==socket)return;
-          socket=null;connected=state.connected=false;cap=null;
+          socket=null;connected=state.connected=false;cap=null;remoteArt="";
+          state.app="Windows";updateLabel();
           state.playing=false;state.length=time=0;state.volume=null;state.loop=false;
           clearTimeout(requestTimer);retrySoon();
         };

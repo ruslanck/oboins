@@ -87,7 +87,24 @@ recordPlayer("cassette",(view,w,h)=>{
     g.drawImage(wheel,-52,-52,104,104);
     g.restore();
   }
-  let spin=0;
+  let spin=0,previous="",changed=0;
+  function tapeTitle(g,s){
+    const text=s.song.title;
+    if(previous!==text){previous=text;changed=s.t;}
+    g.save();
+    g.beginPath();g.rect(537,184,579,54);g.clip();
+    g.font='700 34px "Segoe UI",sans-serif';
+    const width=g.measureText(text).width;
+    const px=Math.max(26,Math.min(34,Math.floor(34*570/Math.max(1,width))));
+    g.font='700 '+px+'px "Segoe UI",sans-serif';
+    const overflow=Math.max(0,g.measureText(text).width-570);
+    // Pause on each end so long titles stay readable.
+    const duration=overflow/48;
+    const t=(s.t-changed)%(duration*2+4);
+    const shift=Math.min(overflow,48*Math.max(0,Math.min(t-2,2*duration+4-t)));
+    label(g,text,540-shift,211,px,"#161d27",700);
+    g.restore();
+  }
   return {keys,volume,seek,body:(x,y)=>x>360&&x<1240&&y>155&&y<557,
     draw(g,s){
       g.drawImage(bg,0,0);
@@ -108,10 +125,10 @@ recordPlayer("cassette",(view,w,h)=>{
         rounded(g,415,182,102,102,6,"#162132");
         label(g,"♫",466,232,48,"#ff8957",700,"center");
       }
-      musicText(g,s.notice||s.song.title,540,212,30,"#1d2226",680,"left",575);
-      musicText(g,s.song.artist||s.app,541,257,22,"#565048",500,"left",545);
+      tapeTitle(g,s);
+      musicText(g,s.song.artist||s.app,541,257,24,"#514c46",500,"left",565);
       for(let i=0;i<3;i++)rounded(g,1130+i*17,187,11,91,2,["#dd4731","#ed7635","#ecad4b"][i]);
-      musicText(g,s.connected?s.app:"МУЗЫКА ПК",800,389,16,white,600,"center",205);
+      musicText(g,s.notice||(s.connected?s.app:"МУЗЫКА ПК"),800,389,s.notice?14:16,s.notice?"#ffb476":white,600,"center",222);
       for(let i=0;i<2;i++){
         const x=238+i*1057;
         let signal=0;
