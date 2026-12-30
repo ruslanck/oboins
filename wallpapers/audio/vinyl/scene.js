@@ -103,8 +103,12 @@ recordPlayer("vinyl",(view,w,h)=>{
     draw(g,s){
       g.drawImage(board,0,0);
       g.save();g.translate(ox,oy);g.scale(k,k);
-      angle=(angle+s.dt*3.49*s.head)%TAU;
-      g.save();g.translate(dx,dy);g.rotate(angle);g.drawImage(centers[s.index],-110,-110,220,220);
+      angle=(angle+s.dt*1.14*s.head)%TAU;
+      g.save();g.translate(dx,dy);g.rotate(angle);
+      if(s.cover){
+        musicArt(g,s.cover,-108,-108,216,108);
+        g.beginPath();g.arc(0,0,108,0,TAU);g.strokeStyle="#fff6d969";g.lineWidth=2;g.stroke();
+      }else g.drawImage(centers[0],-110,-110,220,220);
       g.strokeStyle="#eeeac53a";g.lineWidth=1.3;
       for(let i=0;i<7;i++){g.beginPath();g.arc(0,0,124+i*29,i*2.39,i*2.39+1.1);g.stroke();}
       g.restore();
@@ -118,8 +122,9 @@ recordPlayer("vinyl",(view,w,h)=>{
         }
       }
       const title=s.notice||s.song.title;
-      label(g,title,1196,397,title.length>18?24:31,cream,600,"center");
-      if(s.monitor)label(g,"ЗВУК ПК",1209,482,15,"#cbe8a8",600,"center","Segoe UI",2);
+      musicText(g,title,1196,377,25,cream,600,"center",375);
+      musicText(g,s.song.artist||s.app,1196,413,19,"#b5c7ba",450,"center",370);
+      musicText(g,s.connected?s.app:"Oboins.Media",1213,481,15,"#cbe8a8",600,"center",179);
       dial(g,seek,s.fraction,"#f89660","#4e5950",7);
       label(g,stamp(s.position),1048,481,16,"#c7c7ae",500,"left","Consolas");
       label(g,stamp(s.length),1383,481,16,"#c7c7ae",500,"right","Consolas");
@@ -128,7 +133,7 @@ recordPlayer("vinyl",(view,w,h)=>{
         symbol(g,key==="play"&&s.playing?"pause":key,x,y,key==="play"?18:12,key==="repeat"?(s.loop?"#ff8e52":"#9dafa7"):cream);
       }
       dial(g,volume,s.volume,cream,"#46574e",9);
-      label(g,Math.round(s.volume*100),1383,654,17,cream,500,"right","Consolas");
+      label(g,s.volume==null?"—":Math.round(s.volume*100),1383,654,17,cream,500,"right","Consolas");
       g.restore();
       const daylight=Daylight.sun*Daylight.strength;
       g.save();g.globalAlpha=daylight*.32;g.translate((Daylight.x-.5)*w*.36,0);g.transform(1,0,-.42,1,0,0);

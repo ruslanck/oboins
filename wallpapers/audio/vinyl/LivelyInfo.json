@@ -1,13 +1,13 @@
 {
   "AppVersion": "2.0.0.0",
-  "Title": "Винил · Тёплая сторона",
-  "Desc": "Реагирует на звук компьютера. Нажми ▶ или пластинку, чтобы включить встроенную музыку. Стрелки переключают треки, шкала перематывает. Свой файл добавь через «Музыка».",
+  "Title": "Винил · Музыка ПК",
+  "Desc": "Обложка трека на пластинке. Щёлкни по ней для паузы. Стрелки переключают музыку на ПК. Перематывай и меняй громкость приложения. Для кнопок запусти Oboins.Media.",
   "Author": "ruslanck",
   "License": "",
   "Contact": "https://github.com/ruslanck/oboins",
   "Type": 1,
   "FileName": "index.html",
-  "Arguments": "--audio true --pause-event true",
+  "Arguments": "--audio true --system-nowplaying true --pause-event true",
   "IsAbsolutePath": false,
   "Thumbnail": "thumbnail.jpg",
   "Preview": "preview.gif"

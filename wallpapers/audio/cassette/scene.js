@@ -97,14 +97,21 @@ recordPlayer("cassette",(view,w,h)=>{
       // Radius is proportional to the square root of the amount of tape.
       // Rotation integrates reciprocal radius at constant linear speed.
 
-      if(s.monitor)spin=(spin+s.dt*(1.9+s.levels[0]*2.2))%TAU;
+      if(s.monitor&&!s.length)spin=(spin+s.dt*(1.9+s.levels[0]*2.2))%TAU;
       const phase=s.index*.66+spin;
       g.save();rounded(g,470,308,660,134,54);g.clip();
       spool(g,567,left,phase+2.6*(89-left));
       spool(g,1033,right,phase+2.6*(right-51));g.restore();
-      label(g,String.fromCharCode(65+s.index),453,232,37,"#f7eee3",900,"center","Arial");
-      label(g,s.notice||s.song.title,512,231,s.song.title.length>18?25:31,"#1d2226",650);
-      label(g,s.monitor?"ЗВУК ПК":s.song.style,800,389,16,white,600,"center",font,2.4);
+      rounded(g,404,174,792,119,8,"#ede5d7","#161720",2);
+      if(s.cover)musicArt(g,s.cover,415,182,102,6);
+      else{
+        rounded(g,415,182,102,102,6,"#162132");
+        label(g,"♫",466,232,48,"#ff8957",700,"center");
+      }
+      musicText(g,s.notice||s.song.title,540,212,30,"#1d2226",680,"left",575);
+      musicText(g,s.song.artist||s.app,541,257,22,"#565048",500,"left",545);
+      for(let i=0;i<3;i++)rounded(g,1130+i*17,187,11,91,2,["#dd4731","#ed7635","#ecad4b"][i]);
+      musicText(g,s.connected?s.app:"МУЗЫКА ПК",800,389,16,white,600,"center",205);
       for(let i=0;i<2;i++){
         const x=238+i*1057;
         let signal=0;

@@ -1,155 +1,174 @@
-// Shared by the record deck, cassette and tea house. The Lively feed is
-// independent of the local transport, as in the circular visualizer.
-function recordPlayer(type, design, defaults={}) {
-  const songs=[
-    {file:"terrace.mp3",title:"Тёплая сторона",style:"JAZZ HOP",duration:104},
-    {file:"last-train.mp3",title:"Последний поезд",style:"SYNTHWAVE",duration:112}
-  ];
-  const initial=type==="cassette"?1:0;
-  let index=initial,playing=false,stopped=false,notice="",expires=0,live=[],sampleTime=-1500,heard=-1500;
-  const decoded=Object.fromEntries(Object.entries(recordings).map(([k,v])=>[k,atob(v)]));
-  const media=document.createElement("audio");
-  media.preload="metadata";
-  document.body.appendChild(media);
-  const local=document.querySelector('script[src$="deck.js"]').src;
-  const prefix=document.querySelector('script[src="deck.js"]')?"tracks/":"soundtrack/";
-  const source=file=>new URL(prefix+encodeURIComponent(file),local).href;
+// Controls the Windows media session. No local audio element and no audio playback.
+function recordPlayer(type, design, defaults={}){
   const levels=new Float32Array(16);
-  const state={song:songs[index],position:0,length:0,fraction:0,levels,index,playing:false,volume:.4,notice:"",head:0};
-  function warn(text){notice=text;expires=performance.now()+4300;}
-  // Lively's automatic media resume can call play() on a paused track.
-  // Only a transport command is allowed to change manual playback intent.
-  media.addEventListener("play",()=>{if(!playing)media.pause();});
-  function play(){
-    if(!playing||stopped)return;
-    const pending=media.play();
-    pending?.catch(err=>{
-      if(err.name==="AbortError"||stopped)return;
-      playing=false;warn(err.name==="NotAllowedError"?"Нажми ▶ ещё раз":"Проверь формат аудио");
-    });
+  const state={song:{title:"Включи музыку на ПК",artist:"",style:"WINDOWS"},index:0,levels,
+    head:0,position:0,length:0,fraction:0,volume:null,cover:null,playing:false,loop:false,
+    monitor:false,connected:false,notice:"",app:"Windows"};
+  let socket,requestTimer,retry,paused=false,connected=false,cap=null,time=0,stampAt=0;
+  let live=[],last=-1e4,coverSeq=0,message="",until=0,volumeAt=0,ack=0;
+  const now=()=>performance.now();
+  function note(s){message=s;until=now()+2600;}
+  function cover(src){
+    const id=++coverSeq;state.cover=null;
+    if(!src||!/^data:image\/(jpeg|png|webp);base64,/.test(src))return;
+    const image=new Image();
+    image.onload=()=>{if(id===coverSeq)state.cover=image;};
+    image.src=src;
   }
-  function select(num){
-    index=(num+songs.length)%songs.length;
-    state.index=index;state.song=songs[index];
-    media.src=state.song.path||source(state.song.file);
-    media.load();
-    if(playing)play();
-  }
-  function file(value){
-    const name=String(value||"").replaceAll("\\","/").split("/").pop();
-    if(!name||!/\.(wav|mp3|m4a|ogg|flac)$/i.test(name))return;
-    const i=songs.findIndex(s=>s.file===name);
-    if(i>=0){if(index!==i)select(i);return;}
-    const path=new URL("tracks/"+encodeURIComponent(name),location.href).href;
-    songs[2]={path,title:name.replace(/\.[^.]*$/,"").slice(0,22),file:name,style:"LOCAL",duration:0};
-    select(2);
-  }
-  media.addEventListener("ended",()=>{
-    if(media.loop){media.currentTime=0;play();}else select(index+1);
-  });
-  media.addEventListener("error",()=>{playing=false;warn("Файл недоступен");});
-  // Keep the latest sample only. Lively supplies 128 real spectrum bins.
-  // Like Music Circle, use the lower 80% and expire stale data after 1 s.
-  window.livelyAudioListener=a=>{
-    if(!a?.length)return;
-    live=a;sampleTime=performance.now();
+  window.livelyAudioListener=a=>{live=a||[];last=now();};
+  window.livelyCurrentTrack=value=>{
+    if(connected)return;
+    try{
+      const data=typeof value==="string"?JSON.parse(value):value;
+      state.song.title=data?.Title||"Включи музыку на ПК";
+      state.song.artist=data?.Artist||"";
+      const photo=data?.Thumbnail;
+      cover(photo?(photo.startsWith("data:")?photo:"data:image/"+(photo.startsWith("/9j")?"jpeg":"png")+";base64,"+photo):"");
+    }catch{}
   };
-  const spectrum=new Float32Array(16);
-  function listen(now,gain){
-    const count=Math.floor(live.length*.8);
-    if(now-sampleTime>1000||!count||!gain){spectrum.fill(0);heard=-1500;return;}
-    let peak=0;
-    for(let i=0;i<16;i++){
-      let v=0;
-      const end=Math.floor((i+1)*count/16);
-      for(let j=Math.floor(i*count/16);j<end;j++){
-        v=Math.max(v,Math.abs(live[j])||0);
-      }
-      peak=Math.max(peak,v);
-      spectrum[i]=clamp01(Math.sqrt(Math.max(0,v-.001))*gain*.018);
-    }
-    if(peak>.004)heard=sampleTime;
+  function send(key,value=0){
+    if(socket?.readyState!==1)return false;
+    socket.send(JSON.stringify({key,value}));return true;
   }
-  select(initial);
-  studio({fps:25,loudness:40,repeat:false,track:songs[initial].file,gain:100,...defaults},(g,w,h,opt,mouse,prev)=>{
+  function scheduleRead(ms=750){
+    clearTimeout(requestTimer);
+    if(paused)return;
+    requestTimer=setTimeout(()=>{
+      if(now()-ack>9000){socket?.close();return;}
+      if(send("read"))scheduleRead(cap?.playing?(cap.repeat&&cap.length-cap.pos<2?130:550):1250);
+    },ms);
+  }
+  function apply(m){
+    ack=now();
+    if(m.kind==="cover"){cover(m.src);return;}
+    if(m.kind==="error"){note("Команда недоступна");return;}
+    connected=state.connected=true;
+    const valid=m.kind==="media";
+    cap=valid?m:null;
+    state.song={title:valid?(m.title||"Без названия"):"Включи музыку на ПК",artist:m.artist||"",style:"ЗВУК ПК"};
+    state.app=m.app||"Windows";state.playing=!!m.playing;state.loop=!!m.repeat;
+    if(now()-volumeAt>370||state.volume===null)state.volume=m.volume??null;
+    time=m.pos||0;stampAt=now();state.length=m.length||0;
+  }
+  function connect(){
+    clearTimeout(retry);
+    if(paused||socket)return;
+    const el=document.createElement("script");
+    function retrySoon(){el.remove();clearTimeout(retry);if(!paused)retry=setTimeout(connect,4200);}
+    el.onerror=retrySoon;
+    el.onload=()=>{
+      const link=window.oboinsLink;delete window.oboinsLink;el.remove();
+      if(paused||socket)return;
+      if(!/^ws:\/\/127\.0\.0\.1:\d+\/v1$/.test(link?.address)||!/^[A-F0-9]{64}$/.test(link?.key))return retrySoon();
+      try{
+        const ws=new WebSocket(link.address,"oboins."+link.key);
+        socket=ws;
+        ws.onopen=()=>{ack=now();send("read");scheduleRead();};
+        ws.onmessage=e=>{try{apply(JSON.parse(e.data));}catch{}};
+        ws.onclose=()=>{
+          if(ws!==socket)return;
+          socket=null;connected=state.connected=false;cap=null;
+          state.playing=false;state.length=time=0;state.volume=null;state.loop=false;
+          clearTimeout(requestTimer);retrySoon();
+        };
+      }catch{retrySoon();}
+    };
+    el.src="oboins-link.js?t="+Date.now();document.head.appendChild(el);
+  }
+  function allowed(k){
+    if(!connected)return note("Запусти Oboins.Media");
+    if(!cap)return note("Включи музыку на ПК");
+    if(k==="volume"?cap.volume==null:!cap[k==="repeat"?"canRepeat":k])return note("Недоступно в плеере");
+    return true;
+  }
+  function action(k,value=0){
+    if(!allowed(k))return;
+    if(send(k,value)){message="";scheduleRead(220);}
+  }
+  connect();
+  studio({fps:25,gain:100,...defaults},(g,w,h,opt,mouse)=>{
     const view=fit(w,h,1600,900);
     const art=design(view,w,h,opt,mouse);
-    let drag="",hot="",hover=0;
-    function change(key,v){
-      if(key==="loudness")media.volume=clamp01(v/100);
-      if(key==="repeat")media.loop=v;
-      if(key==="track")file(v);
-    }
-    if(!prev){
-      for(const key of ["loudness","repeat","track"])change(key,opt[key]);
-    }
     const point=art.point||((x,y)=>[(x-view.x)/view.k,(y-view.y)/view.k]);
-    function track(x){
-      const [a,b]=drag==="seek"?art.seek:art.volume;
-      const f=clamp01((x-a)/b);
-      if(drag==="seek"&&Number.isFinite(media.duration))media.currentTime=media.duration*f;
-      if(drag==="volume")media.volume=f;
-    }
+    let hot="",drag="",f=0;
     function hit(x,y){
-      for(const [key,a,b,r] of art.keys){
-        if(Math.hypot(x-a,y-b)<r)return key;
-      }
+      for(const [key,a,b,r] of art.keys)if(Math.hypot(x-a,y-b)<r)return key;
       for(const k of ["seek","volume"]){
         if(!art[k])continue;
         const [start,width,Y]=art[k];
-        if(Math.abs(y-Y)<22 && x>=start-9 && x<=start+width+9)return k;
+        if(Math.abs(y-Y)<22&&x>=start-9&&x<=start+width+9)return k;
       }
       return art.body?.(x,y)?"play":"";
     }
-    function click(X,Y){
-      const [x,y]=point(X,Y),k=hit(x,y);
-      if(k==="play"){
-        playing=!playing;notice="";
-        if(playing)play();else media.pause();
-      }else if(k==="next"||k==="prev"){
-        notice="";select(index+(k==="next"?1:-1));
-      }else if(k==="seek"||k==="volume"){drag=k;track(x);}
-      else if(k==="repeat"){media.loop=!media.loop;warn(media.loop?"Повтор трека":"Играть по очереди");}
-      else art.tap?.(x,y);
+    function slide(x){
+      if(!art[drag])return;
+      const [a,b]=art[drag];f=clamp01((x-a)/b);
+      if(drag==="volume"){
+        state.volume=f;
+        if(now()-volumeAt>95){volumeAt=now();send("volume",f);}
+      }
+    }
+    function release(){
+      if(drag){
+        if(drag==="seek"){time=f*state.length;stampAt=now();}
+        action(drag,f);
+      }
+      drag="";
     }
     return {
-      click,change,snapshot:()=>true,
+      click(X,Y){
+        const [x,y]=point(X,Y),k=hit(x,y);
+        if(k==="seek"||k==="volume"){
+          if(allowed(k)){drag=k;slide(x);}
+        }else if(k)action(k);
+        else art.tap?.(x,y);
+      },
       move(X,Y){
         const [x,y]=point(X,Y);hot=hit(x,y);
-        if(drag&&mouse.down)track(x);
+        if(drag&&mouse.down)slide(x);
       },
-      release(){drag="";},
+      release,
       pause(value){
-        if(value===stopped)return;
-        stopped=value;
-        if(value||!playing)media.pause();else play();
+        paused=value;
+        if(value){clearTimeout(requestTimer);clearTimeout(retry);drag="";}
+        else if(socket?.readyState===1){ack=now();send("read");scheduleRead();}
+        else if(!socket)connect();
       },
-      rate(){
-        if(art.ambient)return opt.fps;
-        return media.paused&&!drag&&!hot&&state.head<.01&&performance.now()-heard>1000?10:opt.fps;
-      },
+      rate:()=>art.ambient||state.playing||drag||hot||state.head>.01?opt.fps:12,
       draw(t,dt){
-        const now=performance.now(),on=playing&&!media.paused,seq=decoded[state.song.file],pos=media.currentTime;
-        listen(now,opt.gain);
-        const monitor=!on&&now-heard<850;
-        state.monitor=monitor;
-        const frame=Math.floor(pos*20)*16;
-        const len=Number.isFinite(media.duration)?media.duration:state.song.duration;
+        const clock=now(),n=clock-last<900?Math.floor(live.length*.8):0;
+        let signal=0;
         for(let i=0;i<16;i++){
-          // Offline band envelopes also work when a desktop mixer is muted.
-          const level=on&&seq?(seq.charCodeAt(frame+i)||0)/255:spectrum[i];
+          let peak=0;
+          for(let j=Math.floor(i*n/16);j<Math.floor((i+1)*n/16);j++)peak=Math.max(peak,Math.abs(live[j])||0);
+          const level=clamp01(Math.sqrt(Math.max(0,peak-.001))*opt.gain*.018);
           levels[i]=approach(levels[i],level,level>levels[i]?38:9,dt);
+          signal=Math.max(signal,level);
         }
         if(!mouse.active)hot="";
-        hover=approach(hover,hot?1:0,12,dt);
         const [mx,my]=point(mouse.x,mouse.y);
-        Object.assign(state,{position:pos,length:len,fraction:len?clamp01(pos/len):0,volume:media.volume,
-          hot,hover,playing:on,loop:media.loop,notice:performance.now()<expires?notice:"",
-          head:approach(state.head,on||monitor?1:0,5,dt),mx,my,t,dt});
+        const pos=drag==="seek"?f*state.length:Math.min(state.length,time+(state.playing?(clock-stampAt)/1000:0));
+        const active=state.playing||(!connected&&signal>.09);
+        Object.assign(state,{position:pos,fraction:state.length?clamp01(pos/state.length):0,
+          hot,monitor:active,notice:clock<until?message:"",head:approach(state.head,active?1:0,5,dt),mx,my,t,dt});
         art.draw(g,state);
       }
     };
   });
+}
+function musicText(g,s,x,y,px,color,b,align,width){
+  g.save();g.font=b+" "+px+'px "Segoe UI",sans-serif';
+  let v=String(s||"");
+  if(g.measureText(v).width>width){
+    while(v.length>1&&g.measureText(v+"…").width>width)v=v.slice(0,-1);
+    v+="…";
+  }
+  label(g,v,x,y,px,color,b,align);g.restore();
+}
+function musicArt(g,art,x,y,size,r){
+  const side=Math.min(art.naturalWidth,art.naturalHeight);
+  g.save();rounded(g,x,y,size,size,r);g.clip();
+  g.drawImage(art,(art.naturalWidth-side)/2,(art.naturalHeight-side)/2,side,side,x,y,size,size);g.restore();
 }
 function stamp(seconds){
   return Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0");
@@ -170,6 +189,7 @@ function symbol(g,key,x,y,r,color){
 }
 function dial(g,[x,width,y],f,fg,bg,r=8){
   rounded(g,x,y-3,width,6,3,bg);
+  if(f==null)return;
   if(f>0)rounded(g,x,y-3,width*f,6,3,fg);
   oval(g,x+f*width,y+2,r+1,r+1,"#0004");
   oval(g,x+f*width,y,r,r,fg);

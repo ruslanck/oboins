@@ -38,26 +38,6 @@
     "text": "Реагировать на мышь",
     "value": true
   },
-  "track": {
-    "type": "folderDropdown",
-    "value": "last-train.mp3",
-    "text": "Музыка",
-    "filter": "*.mp3|*.wav|*.m4a|*.ogg|*.flac",
-    "folder": "tracks"
-  },
-  "loudness": {
-    "type": "slider",
-    "text": "Начальная громкость, %",
-    "value": 40,
-    "min": 0,
-    "max": 100,
-    "step": 1
-  },
-  "repeat": {
-    "type": "checkbox",
-    "text": "Повтор одной песни",
-    "value": false
-  },
   "gain": {
     "type": "slider",
     "text": "Чувствительность к звуку ПК, %",

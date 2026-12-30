@@ -49,9 +49,10 @@ recordPlayer("tea",(view,w,h,opt,mouse)=>{
     label(g,date,0,5,25,ink,400,"center",font,1.3);
     if(opt.controls){
       const title=s.notice||s.song.title;
-      label(g,title,0,61,17,ink,600,"center",font,.4);
+      const name=!s.notice&&s.song.artist?s.song.artist+" · "+title:title;
+      musicText(g,name,0,61,17,ink,600,"center",283);
       g.shadowBlur=0;g.shadowOffsetY=0;
-      const side=Math.min(135,title.length*5+23);
+      const side=Math.min(153,name.length*5+23);
       if(!s.notice)for(let i=0;i<8;i++){
         const d=2.5+15*(s.levels[i]+s.levels[i+8])*.5;
         for(const dir of [-1,1])rounded(g,(side+i*4.8)*dir-1.15,61-d*.5,2.3,d,1,amber);
