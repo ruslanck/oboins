@@ -1,6 +1,6 @@
 # Oboins · обои для Lively Wallpaper
 
-24 интерактивных сцен для Windows. Все ресурсы входят в ZIP каждой сцены. После установки интернет не нужен.
+26 интерактивных сцен для Windows. Все ресурсы входят в ZIP каждой сцены. После установки интернет не нужен.
 
 **Установка.** Скачай [Lively Wallpaper](https://www.rocksdanister.com/lively/), выбери ZIP в таблице и перетащи его в окно программы. Распаковывать файл не нужно.
 
@@ -40,6 +40,8 @@
 | Превью | Обои | Управление |
 |:---|:---|:---|
 | [<img src="wallpapers/city/alley/thumbnail.jpg" width="270" alt="Киото за стеклом">](wallpapers/city/alley/preview.gif) | **Киото за стеклом**<br>[Скачать ZIP](https://github.com/ruslanck/oboins/raw/refs/heads/main/packages/alley.zip) | Проведи по запотевшему стеклу. Прижми кнопку мыши для широкой полосы, щёлкни по окну, чтобы смахнуть капли волной. |
+| [<img src="wallpapers/space/luna/thumbnail.jpg" width="270" alt="Луна · Календарь">](wallpapers/space/luna/preview.gif) | **Луна · Календарь**<br>[Скачать ZIP](https://github.com/ruslanck/oboins/raw/refs/heads/main/packages/luna.zip) | Выбирай дни внизу, листай стрелками. Щёлкни по Луне для возврата к сегодняшней дате. Щелчок по небу вызывает метеорный дождь. |
+| [<img src="wallpapers/nature/express/thumbnail.jpg" width="270" alt="Северный экспресс">](wallpapers/nature/express/preview.gif) | **Северный экспресс**<br>[Скачать ZIP](https://github.com/ruslanck/oboins/raw/refs/heads/main/packages/express.zip) | Щёлкни по окну, чтобы ускорить поезд, или по чаю, чтобы остановиться и снова поехать. Камера кладёт снимок на книгу. Щёлкни по снимку, чтобы убрать его. |
 
 В «Чайной» длительность работы и отдыха задаётся в минутах. Чтобы начать следующий этап, нажми ▶. Скорость анимации листьев на таймер не влияет. Для экономии ресурсов в новых сценах можно ограничить частоту кадров и уменьшить число частиц.
 
@@ -100,6 +102,8 @@
 В [soundtrack](soundtrack/) лежат две инструментальные композиции, созданные с помощью Sound для этой коллекции. «Тёплая сторона» длится 1 минуту 44 секунды, «Последний поезд» — 1 минуту 52 секунды. При сборке обе попадают в папку `tracks` внутри каждого плеера. [deck.js](deck.js) управляет воспроизведением, а [meters.js](meters.js) хранит заранее вычисленные уровни для индикаторов. В новых сценах [studio.js](studio.js) управляет вводом, частотой кадров и паузой.
 
 ## Ресурсы
+
+- Для «Луны» использована [карта лунной поверхности NASA Scientific Visualization Studio](https://svs.gsfc.nasa.gov/4720/) (NASA/GSFC/Arizona State University). [SunCalc 1.9.0](wallpapers/space/luna/SunCalc-LICENSE.txt) вычисляет примерную фазу и освещённую долю диска по выбранной локальной дате и текущему времени. Режимы дня и ночи меняют подсветку неба независимо от календаря. Для вида из Южного полушария в настройках можно повернуть диск.
 
 - Crimson Eye 3D использует [Three.js r128](wallpapers/dark/crimson-eye-3d/three-LICENSE.txt) по лицензии MIT.
 - В «Гонках» используется шрифт [Unbounded](wallpapers/city/racing/Unbounded-LICENSE.txt) по лицензии SIL OFL 1.1.

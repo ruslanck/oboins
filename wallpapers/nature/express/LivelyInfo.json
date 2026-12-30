@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.0.0",
+  "Title": "Северный экспресс",
+  "Desc": "Щёлкни по окну, чтобы ускорить поезд, или по чаю, чтобы остановиться и снова поехать. Камера кладёт снимок на книгу. Щёлкни по снимку, чтобы убрать его.",
+  "Author": "ruslanck",
+  "License": "",
+  "Contact": "https://github.com/ruslanck/oboins",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "--pause-event true",
+  "IsAbsolutePath": false,
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": "preview.gif"
+}

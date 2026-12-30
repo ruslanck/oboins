@@ -1,0 +1,8 @@
+Lunar surface texture, LROC WAC global color mosaic.
+NASA's Scientific Visualization Studio. NASA/GSFC/Arizona State University.
+https://svs.gsfc.nasa.gov/4720/
+Converted from lroc_color_poles_4k.tif to WebP for local use.
+
+Illumination estimate using SunCalc v1.9.0 by Vladimir Agafonkin.
+https://github.com/mourner/suncalc
+See SunCalc-LICENSE.txt for license terms.

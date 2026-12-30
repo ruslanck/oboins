@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Луна · Календарь</title>
+<style>
+  body { margin:0; overflow:hidden; background:#0a0c12; touch-action:none; user-select:none }
+  canvas { display:block; width:100vw; height:100vh }
+</style>
+<canvas aria-label="Выбирай дни внизу, листай стрелками. Щёлкни по Луне для возврата к сегодняшней дате. Щелчок по небу вызывает метеорный дождь."></canvas>
+<script src="../../../daylight.js" data-theme="space"></script>
+<script src="../../../common.js"></script>
+<script src="../../../studio.js"></script>
+<img hidden id="lroc" alt="">
+<script src="lroc.js"></script>
+<script src="suncalc.js"></script>
+<script src="scene.js"></script>
+</html>

@@ -7,3 +7,5 @@
 *.min.js linguist-vendored
 *.mp3 binary
 meters.js linguist-generated
+lroc.js linguist-generated -diff
+suncalc.js linguist-vendored
