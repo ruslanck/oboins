@@ -5,3 +5,5 @@
 *.gif binary
 *.zip binary
 *.min.js linguist-vendored
+*.mp3 binary
+meters.js linguist-generated

@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.0.0",
+  "Title": "Кассета · Последний поезд",
+  "Desc": "Нажми ▶ или кассету, чтобы включить музыку. Переключай треки, меняй громкость и перематывай по шкале. Добавь свой файл через «Музыка» в настройках.",
+  "Author": "ruslanck",
+  "License": "",
+  "Contact": "https://github.com/ruslanck/oboins",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "--audio true --pause-event true",
+  "IsAbsolutePath": false,
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": "preview.gif"
+}

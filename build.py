@@ -5,7 +5,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 PACKAGES = ROOT / "packages"
-SHARED = ("common.js", "daylight.js")
+SHARED = ("common.js", "daylight.js", "studio.js", "deck.js", "meters.js")
 
 
 def build(folder):
@@ -25,6 +25,11 @@ def build(folder):
         if source in files["index.html"]:
             files["index.html"] = files["index.html"].replace(source, script.encode())
             files[script] = (ROOT / script).read_bytes()
+    if "deck.js" in files:
+        # Keep a single source copy of bundled music. User-selected tracks
+        # stay in Lively's private library and are never added to releases.
+        for track in ("terrace.mp3", "last-train.mp3"):
+            files["tracks/" + track] = (ROOT / "soundtrack" / track).read_bytes()
     target = PACKAGES / (folder.name + ".zip")
     with ZipFile(target, "w") as archive:
         for name, data in files.items():
