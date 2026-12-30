@@ -9,3 +9,4 @@
 meters.js linguist-generated
 lroc.js linguist-generated -diff
 suncalc.js linguist-vendored
+*.mp4 binary
