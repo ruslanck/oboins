@@ -104,7 +104,7 @@ function recordPlayer(type, design, defaults={}){
     if(send(k,value)){message="";scheduleRead(220);}
   }
   connect();
-  studio({fps:25,gain:100,...defaults},(g,w,h,opt,mouse)=>{
+  studio({fps:25,gain:100,mediaButtons:true,...defaults},(g,w,h,opt,mouse)=>{
     const view=fit(w,h,1600,900);
     const art=design(view,w,h,opt,mouse);
     const point=art.point||((x,y)=>[(x-view.x)/view.k,(y-view.y)/view.k]);

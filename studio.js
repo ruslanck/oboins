@@ -52,18 +52,31 @@ function studio(defaults, make) {
     scene?.change?.(name,settings[name]);
     next=0;
   });
-  function input(e){
+  // Some desktop hosts forward only the legacy mouse events.
+  let lastPress=-Infinity;
+  function forwardMouse(e){
+    if(e.button!==0||!settings.mouse||!scene)return;
+    if(e.type==="mouseup"){
+      if(pointer.down)input(e,"pointerup");
+    }else if(performance.now()-lastPress>350){
+      input(e,"pointerdown");
+      if(e.type==="click")input(e,"pointerup");
+    }
+  }
+  function input(e,type=e.type){
     if(!scene||!settings.mouse||paused)return;
     const x=e.clientX*canvas.width/Math.max(1,innerWidth),y=e.clientY*canvas.height/Math.max(1,innerHeight);
     Object.assign(pointer,{x,y,active:true});
-    if(e.type==="pointerdown"&&e.button===0){
+    if(type==="pointerdown"&&e.button===0){
+      lastPress=performance.now();
       pointer.down=true;
       scene.click?.(x,y);
-    }else if(e.type==="pointermove")scene.move?.(x,y);
+    }else if(type==="pointermove")scene.move?.(x,y);
     else {pointer.down=false;scene.release?.(x,y);}
     if(scene.rate)next=Math.min(next,performance.now()+1000/settings.fps);
   }
   for(const name of ["pointermove","pointerdown","pointerup","pointercancel"])addEventListener(name,input);
+  if(settings.mediaButtons)for(const name of ["mousedown","mouseup","click"])addEventListener(name,forwardMouse);
   document.addEventListener("pointerleave",()=>{
     if(pointer.down)scene?.release?.(pointer.x,pointer.y);
     pointer.active=pointer.down=false;
